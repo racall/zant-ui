@@ -26,7 +26,7 @@ members = [
 ]
 
 [workspace.package]
-version = "0.2.15"
+version = "0.2.16"
 edition = "2024"
 rust-version = "1.94"
 license = "MIT"
@@ -64,13 +64,13 @@ notify = "8.2"
 toml = "1.2"
 
 # internal crates
-zant-sys = { path = "crates/zant-sys", version = "0.2.15" }
-zant-macros = { path = "crates/zant-macros", version = "0.2.15" }
-zant-base = { path = "crates/zant-base", version = "0.2.15" }
-zant = { path = "crates/zant", version = "0.2.15" }
-zant-dylib = { path = "crates/zant-dylib", version = "0.2.15" }
-zant-tsx = { path = "crates/zant-tsx", version = "0.2.15" }
-zant-build = { path = "crates/zant-build", version = "0.2.15" }
+zant-sys = { path = "crates/zant-sys", version = "0.2.16" }
+zant-macros = { path = "crates/zant-macros", version = "0.2.16" }
+zant-base = { path = "crates/zant-base", version = "0.2.16" }
+zant = { path = "crates/zant", version = "0.2.16" }
+zant-dylib = { path = "crates/zant-dylib", version = "0.2.16" }
+zant-tsx = { path = "crates/zant-tsx", version = "0.2.16" }
+zant-build = { path = "crates/zant-build", version = "0.2.16" }
 
 # Integer overflow panics in release builds too.
 [profile.release]
