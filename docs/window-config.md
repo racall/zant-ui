@@ -50,6 +50,7 @@
 | `macos.category` | macOS 应用分类，写入 Info.plist 的 `LSApplicationCategoryType`（如效率类 `public.app-category.productivity`），用于系统分类和 App Store；Windows 忽略 |
 | `macos.minimum_system_version` | macOS 最低系统版本，写入 Info.plist 的 `LSMinimumSystemVersion`，默认 `13.0`；Windows 忽略 |
 | `single_instance` | 只运行一个实例：再次打开时把已运行的应用带到前面并退出（生成的入口自动传给 `zant::tsx::app::Config`；手写 Rust 应用可调 `zant::desktop::single_instance`）。默认 false |
+| `cli.command` | 应用同时是命令行工具时的命令名（1–32 个小写字母、数字、`-`、`_`），见 [桌面集成](desktop.md#命令行) |
 | `macos.sandbox` | 是否写入 App Sandbox entitlement 并用沙盒方式运行（仅 macOS） |
 | `macos.signing_identity` | `zant package` 和沙盒应用 `zant run --no-hot` 用的 `codesign` 身份；`none` 表示 ad-hoc（仅 macOS）。发布构建的证书在 `build.config.json`，见 [发布构建](build.md) |
 | `macos.entitlements` | 应用需要的其他权限，如 `{"com.apple.security.network.client": true}`；值是 true / false、字符串或字符串列表。签名时（`zant package` / `zant build`）一起写入 |

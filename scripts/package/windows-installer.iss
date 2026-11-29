@@ -40,6 +40,9 @@ ShowLanguageDialog=auto
 ; an app may answer that with a question (ClipHop: "minimize to tray?")
 CloseApplications=no
 RestartApplications=no
+; zant.cli.installTool may have added {app}\bin to the user's Path; the
+; uninstaller removes it and tells running programs
+ChangesEnvironment=yes
 #ifdef Sign
 SignTool=zant
 SignedUninstaller=yes
@@ -86,8 +89,39 @@ end;
 
 // zant.desktop.setLaunchAtLogin stores a Run value named after the app id;
 // remove it with the app so Windows does not try to start a missing exe
+// zant::cli::install_tool adds {app}\bin (the cli.command launcher) to
+// HKCU\Environment\Path; drop that entry, keep the rest as it was
+procedure RemoveFromUserPath(Dir: String);
+var
+  Path, Rest, Entry, Kept: String;
+  P: Integer;
+  Changed: Boolean;
+begin
+  if not RegQueryStringValue(HKEY_CURRENT_USER, 'Environment', 'Path', Path) then
+    exit;
+  Rest := Path + ';';
+  Kept := '';
+  Changed := False;
+  while Length(Rest) > 0 do begin
+    P := Pos(';', Rest);
+    Entry := Copy(Rest, 1, P - 1);
+    Delete(Rest, 1, P);
+    if CompareText(RemoveBackslashUnlessRoot(RemoveQuotes(Trim(Entry))), RemoveBackslashUnlessRoot(Dir)) = 0 then
+      Changed := True
+    else if Entry <> '' then begin
+      if Kept <> '' then
+        Kept := Kept + ';';
+      Kept := Kept + Entry;
+    end;
+  end;
+  if Changed then
+    RegWriteExpandStringValue(HKEY_CURRENT_USER, 'Environment', 'Path', Kept);
+end;
+
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
+  if CurUninstallStep = usUninstall then
+    RemoveFromUserPath(ExpandConstant('{app}\bin'));
   if CurUninstallStep = usPostUninstall then
     RegDeleteValue(HKEY_CURRENT_USER, 'Software\Microsoft\Windows\CurrentVersion\Run', '{#AppId}');
 end;

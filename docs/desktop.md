@@ -201,6 +201,26 @@ let lines = zant::desktop::ocr_recognize(&px, w, h, stride); // 系统文字识�
   只重建该窗口，其余窗口不跟着重建（高频指针事件的性能关键）。
 - `local_utc_offset()`：本地时区相对 UTC 的秒数（显示本地时间）。
 
+## 命令行
+
+`app.config.json` 写 `"cli": { "command": "myapp" }` 后，同一个可执行文件也可在终端里用：
+
+- 生成的 `main` 先调用应用的 `native/cli.rs` 里的 `pub fn main() -> Option<i32>`（在单实例检查、
+  `native::register()` 和界面之前）：返回 `Some(退出码)` 表示已在命令行处理完并退出，`None` 继续启动界面。
+  不认识的参数（如 Windows 开机自启带的 `--zant-login`）应返回 `None`。这里不能碰界面状态；
+  热刷新（`zant run`）不调用它，调试时直接运行 `target/debug/<bin> …`。
+- `zant::cli::attach_console()`：确认是命令行调用后再调。Windows release 是 GUI 程序，它连到启动它的终端
+  （父进程的控制台）并补齐缺失的标准句柄；其他平台无操作。
+- Windows 上 `zant package` / `zant build` 额外放一个控制台启动器 `bin\<command>.exe`
+  （`crates/zant-launcher`）：用终端的句柄启动 `..\<标题>.exe`、等待并返回其退出码，
+  自身忽略 Ctrl+C（由应用处理）。签名时一起签名。
+- `zant::cli::tool_status / install_tool / uninstall_tool(command)`：把命令放进 PATH。macOS 在
+  `/usr/local/bin/<command>` 建指向当前可执行文件的符号链接（目录不可写时弹系统管理员密码框，
+  会阻塞，须在后台线程调用；用户取消返回 `Err("cancelled")`；应用被移动后状态为 `Stale`，
+  App Translocation 下为 `Unavailable`）；Windows 把 `<应用目录>\bin` 加入用户 `Path`
+  （HKCU，无需提权，广播 `WM_SETTINGCHANGE`，已打开的终端不变），没有启动器（未打包）时为 `Unavailable`。
+  安装包卸载时移除这一项。
+
 ## 其他
 
 - `single_instance(bundle_id)`：在 `main` 开头调用；再次启动时把已运行的实例调到前台并返回 false

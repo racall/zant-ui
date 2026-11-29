@@ -212,6 +212,9 @@ switch ($Action) {
             # pdfium.dll is still loaded at run time; the Skia bridge is
             # linked into the exe, so zant_skia.dll is gone.
             $own = @("$env:ZANT_TITLE.exe", 'pdfium.dll') | ForEach-Object { Join-Path $env:ZANT_DIR $_ } | Where-Object { Test-Path $_ }
+            # cli.command: the console launcher bin\<command>.exe
+            $bin = Join-Path $env:ZANT_DIR 'bin'
+            if (Test-Path $bin) { $own += @(Get-ChildItem $bin -Filter '*.exe' | ForEach-Object { $_.FullName }) }
             Sign-Files $own
             Ok (Msg 'App files signed' '程序文件已签名')
         }

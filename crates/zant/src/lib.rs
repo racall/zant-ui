@@ -15,6 +15,7 @@ pub mod platform;
 #[allow(unsafe_code)]
 pub mod renderer;
 
+pub mod cli;
 pub mod components;
 pub mod core;
 #[cfg(feature = "db")]

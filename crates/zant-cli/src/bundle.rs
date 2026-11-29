@@ -246,7 +246,7 @@ pub fn package_windows(root: &str, cfg: &crate::app_config::AppConfig) -> std::i
     let files = [
         (
             release_dir.join(format!("{}.exe", crate::app_target(root).name)),
-            exe_name,
+            exe_name.clone(),
         ),
         (release_dir.join("pdfium.dll"), "pdfium.dll".to_string()),
     ];
@@ -270,8 +270,45 @@ pub fn package_windows(root: &str, cfg: &crate::app_config::AppConfig) -> std::i
         };
         let _ = std::fs::copy(src, out.join(name));
     }
+    if let Some(command) = &cfg.cli_command {
+        let launcher = build_launcher(root, &exe_name)?;
+        std::fs::create_dir_all(out.join("bin"))?;
+        std::fs::copy(launcher, out.join("bin").join(format!("{command}.exe")))?;
+    }
     ok(&tr!(en: "Generated {}", zh: "已生成 {}", out.to_string_lossy()));
     Ok(out.to_string_lossy().into_owned())
+}
+
+/// `cli.command` on Windows: the console launcher (`crates/zant-launcher`)
+/// that runs `..\<exe_name>` from a terminal and waits for it. Built from the
+/// installed Zant sources into `target/zant-launcher`.
+fn build_launcher(root: &str, exe_name: &str) -> std::io::Result<PathBuf> {
+    let zant_root = crate::zant_root();
+    let target = PathBuf::from(root).join("target").join("zant-launcher");
+    step(tr!(en: "Compiling the command-line launcher", zh: "正在编译命令行启动器"));
+    let status = std::process::Command::new(crate::cargo_exe())
+        .args([
+            "build",
+            "--release",
+            "-p",
+            "zant-launcher",
+            "--manifest-path",
+        ])
+        .arg(zant_root.join("Cargo.toml"))
+        // the Zant checkout's rust-toolchain.toml
+        .current_dir(zant_root)
+        .env("CARGO_TARGET_DIR", &target)
+        .env("ZANT_LAUNCHER_TARGET", exe_name)
+        .status()?;
+    if !status.success() {
+        return Err(std::io::Error::other("zant-launcher build failed"));
+    }
+    let exe = target.join("release").join(if IS_WINDOWS {
+        "zant-launcher.exe"
+    } else {
+        "zant-launcher"
+    });
+    Ok(exe)
 }
 
 /// The Windows app icon (`assets/icons/app-windows.png`) as a decoded image,

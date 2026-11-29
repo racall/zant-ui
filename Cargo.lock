@@ -2049,6 +2049,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "zant-launcher"
+version = "0.2.14"
+
+[[package]]
 name = "zant-macros"
 version = "0.2.14"
 dependencies = [

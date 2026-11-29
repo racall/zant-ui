@@ -122,6 +122,30 @@ fn invalid_json_and_entitlements() {
 }
 
 #[test]
+fn cli_command_is_optional_and_validated() {
+    let cfg = parse("{}", Os::Macos).expect("default");
+    assert_eq!(cfg.cli_command, None);
+    assert!(source(&cfg).contains("pub const cli_command: Option<&str> = None;"));
+    let cfg = parse(r#"{"cli": {"command": "vbox"}}"#, Os::Windows).expect("cli");
+    assert_eq!(cfg.cli_command.as_deref(), Some("vbox"));
+    assert!(source(&cfg).contains("pub const cli_command: Option<&str> = Some(\"vbox\");"));
+    assert_eq!(
+        parse(r#"{"cli": {}}"#, Os::Macos)
+            .expect("empty")
+            .cli_command,
+        None
+    );
+    for bad in ["", "Vbox", "my app", "-x", "a/b", "a.exe", &"x".repeat(33)] {
+        let json = format!(r#"{{"cli": {{"command": {bad:?}}}}}"#);
+        assert_eq!(
+            parse(&json, Os::Macos),
+            Err(ParseError::InvalidCliCommand),
+            "{bad}"
+        );
+    }
+}
+
+#[test]
 fn window_remember_is_opt_in_for_old_configs_and_enabled_in_the_template() {
     for os in [Os::Macos, Os::Windows] {
         for json in [

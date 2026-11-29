@@ -89,8 +89,15 @@ pub(crate) fn write(
         None => "None".to_owned(),
     };
     let config = "zant::tsx::app::Config { title: app_config::title.to_string(), window: app_config::window, bundle_id: app_config::bundle_id.to_string(), single_instance: app_config::single_instance, remember: app_config::remember, watch_clipboard: WATCH_CLIPBOARD, i18n: I18N }".replace("WATCH_CLIPBOARD", if watch_clipboard { "true" } else { "false" }).replace("I18N", &i18n);
+    // `cli.command`: the app's `native/cli.rs` sees the command line first,
+    // before the single-instance check and the GUI
+    let cli = if cfg.cli_command.is_some() {
+        "if let Some(code) = native::cli::main() { std::process::exit(code); } "
+    } else {
+        ""
+    };
     let main = format!(
-        "fn main() -> zant::Result<()> {{ native::register(); zant::tsx::app::run::<crate::app::App>({config}) }}\n"
+        "fn main() -> zant::Result<()> {{ {cli}native::register(); zant::tsx::app::run::<crate::app::App>({config}) }}\n"
     );
     let hot = format!(
         "zant::hot_entry!({{ native::register(); zant::tsx::app::prepare::<crate::app::App>({config}) }});\n"

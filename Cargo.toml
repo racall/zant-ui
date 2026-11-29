@@ -11,6 +11,7 @@ members = [
     "crates/zant-build",
     "crates/zant-cli",
     "crates/zant-hot-host",
+    "crates/zant-launcher",
     "crates/zant-examples",
     # TSX example apps: TSX → Rust in their own `build.rs`
     # (`zant_build::try_tsx_app()`, the `scaffold/template-ts` shape), built

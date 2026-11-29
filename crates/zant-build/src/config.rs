@@ -90,6 +90,13 @@ pub struct AppConfig {
     pub minimum_macos: String,
     /// A second launch brings the running app forward and exits.
     pub single_instance: bool,
+    /// `cli.command`: the app also works as a command-line tool under this
+    /// name. The generated `main` first calls the app's
+    /// `native::cli::main() -> Option<i32>` (before single-instance checks
+    /// and the GUI); `Some(code)` exits with that code, `None` starts the app.
+    /// Packaging adds a console launcher with this name on Windows
+    /// (`bin\\<command>.exe`), and `zant::desktop::cli_tool` puts it on PATH.
+    pub cli_command: Option<String>,
     pub sandbox: bool,
     pub signing_identity: String,
     pub window: WindowConfig,
@@ -123,6 +130,7 @@ impl Default for AppConfig {
             category: None,
             minimum_macos: "13.0".to_string(),
             single_instance: false,
+            cli_command: None,
             sandbox: false,
             signing_identity: "none".to_string(),
             window: WindowConfig::default(),
@@ -167,6 +175,13 @@ struct RawMacos {
     titlebar_height: Option<f32>,
 }
 
+/// `cli`: the command-line name of the app.
+#[derive(Debug, Default, Deserialize)]
+#[serde(default)]
+struct RawCli {
+    command: Option<String>,
+}
+
 /// Windows-only settings (so far the title bar height override).
 #[derive(Debug, Default, Deserialize)]
 #[serde(default)]
@@ -184,6 +199,7 @@ struct RawConfig {
     company: Option<String>,
     copyright: Option<String>,
     single_instance: Option<bool>,
+    cli: Option<RawCli>,
     sandbox: Option<bool>,
     signing_identity: Option<String>,
     window: Option<RawWindow>,
@@ -203,6 +219,8 @@ pub enum ParseError {
     InvalidInfoPlist,
     #[error("{0}")]
     InvalidBundleId(String),
+    #[error("cli.command must be 1-32 characters: lowercase letters, digits, '-' or '_'")]
+    InvalidCliCommand,
 }
 
 /// Parses app.config.json. On an error the variant says what is wrong (JSON
@@ -272,6 +290,12 @@ pub fn parse(data: &str, os: Os) -> Result<AppConfig, ParseError> {
     if let Some(v) = parsed.single_instance {
         cfg.single_instance = v;
     }
+    if let Some(command) = parsed.cli.and_then(|c| c.command) {
+        if !valid_cli_command(&command) {
+            return Err(ParseError::InvalidCliCommand);
+        }
+        cfg.cli_command = Some(command);
+    }
     // the platform's own title bar height (macOS 52 / Windows 32 in ClipHop)
     let platform_titlebar = if os == Os::Windows {
         parsed.windows.as_ref().and_then(|w| w.titlebar_height)
@@ -334,6 +358,15 @@ pub fn parse(data: &str, os: Os) -> Result<AppConfig, ParseError> {
     Ok(cfg)
 }
 
+/// A command name that is the same file name on every platform.
+fn valid_cli_command(name: &str) -> bool {
+    (1..=32).contains(&name.len())
+        && name
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-' || b == b'_')
+        && name.as_bytes()[0].is_ascii_alphanumeric()
+}
+
 /// The `app_config` module: what the app reads at compile time (title, bundle id,
 /// window options). The constants keep the `app.config.json` field names
 /// (snake_case) and every window field is written out.
@@ -360,6 +393,13 @@ pub fn source(cfg: &AppConfig) -> String {
     out.push_str(&format!(
         "#[allow(non_upper_case_globals)]\npub const single_instance: bool = {};\n",
         cfg.single_instance
+    ));
+    out.push_str(&format!(
+        "#[allow(non_upper_case_globals)]\npub const cli_command: Option<&str> = {};\n",
+        match &cfg.cli_command {
+            Some(name) => format!("Some(\"{}\")", escape_rust(name)),
+            None => "None".to_owned(),
+        }
     ));
     out.push_str(&format!(
         "#[allow(non_upper_case_globals)]\npub const sandbox: bool = {};\n",

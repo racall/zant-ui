@@ -51,6 +51,9 @@ pub fn load_config(root: &str) -> std::io::Result<AppConfig> {
             tr!(en: "Invalid bundle_id in app.config.json: {why} (e.g. com.xx.test)", zh: "app.config.json 的 bundle_id 不符合规范：{why}（如 com.xx.test）",
          why = bundle_reason(&why)),
         ),
+        Err(ParseError::InvalidCliCommand) => fail(
+            tr!(en: "app.config.json cli.command must be 1-32 characters: lowercase letters, digits, '-' or '_' (e.g. \"myapp\")", zh: "app.config.json 的 cli.command 须为 1-32 个小写字母、数字、'-' 或 '_'（如 \"myapp\"）"),
+        ),
     }
 }
 

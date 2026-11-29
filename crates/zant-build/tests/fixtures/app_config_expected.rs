@@ -10,6 +10,8 @@ pub const version: &str = "1.2.3";
 #[allow(non_upper_case_globals)]
 pub const single_instance: bool = true;
 #[allow(non_upper_case_globals)]
+pub const cli_command: Option<&str> = None;
+#[allow(non_upper_case_globals)]
 pub const sandbox: bool = true;
 #[allow(non_upper_case_globals)]
 pub const signing_identity: &str = "Developer ID Application: Me (ABCDE12345)";

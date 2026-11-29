@@ -1,0 +1,12 @@
+[package]
+name = "zant-launcher"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Windows console launcher for Zant apps with cli.command: runs the GUI exe with the terminal's handles and waits"
+publish = false
+
+[[bin]]
+name = "zant-launcher"
+path = "src/main.rs"

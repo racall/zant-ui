@@ -1,6 +1,7 @@
 //! Platform layer: windows, native dialogs and the path-based PDF helpers.
 
 pub mod capture;
+pub mod cli;
 pub mod dialog;
 pub mod languages;
 pub mod memory;
