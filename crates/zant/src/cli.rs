@@ -29,8 +29,9 @@
 pub use crate::platform::cli::ToolState;
 
 /// Connects a CLI run to the terminal it was started from: on Windows
-/// attaches to the parent console (the launcher's) and opens any standard
-/// handle the parent did not pass. Call it only once the arguments are known
+/// attaches to the parent console (the launcher's), opens any standard
+/// handle the parent did not pass and restores normal Ctrl+C handling (also
+/// for the programs it starts). Call it only once the arguments are known
 /// to be a CLI run: a GUI start attached to a console closes with it. False
 /// when there is no console (started from Explorer). Elsewhere a no-op.
 pub fn attach_console() -> bool {

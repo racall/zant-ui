@@ -181,6 +181,7 @@ mod win {
     #[link(name = "kernel32")]
     unsafe extern "system" {
         pub fn AttachConsole(process: u32) -> i32;
+        pub fn SetConsoleCtrlHandler(handler: *const c_void, add: i32) -> i32;
         pub fn GetLastError() -> u32;
         pub fn GetStdHandle(which: u32) -> Handle;
         pub fn SetStdHandle(which: u32, handle: Handle) -> i32;
@@ -254,6 +255,9 @@ pub fn attach_console() -> bool {
         if !attached {
             return false;
         }
+        // normal Ctrl+C for this process and the programs it starts, even
+        // when a parent passed down "ignore Ctrl+C" (an older launcher)
+        SetConsoleCtrlHandler(std::ptr::null(), 0);
         // keep handles the parent gave us (a console, a pipe or a file);
         // fill the missing ones from the console
         let usable = |handle: Handle| {

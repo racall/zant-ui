@@ -16,13 +16,21 @@ const TARGET: &str = match option_env!("ZANT_LAUNCHER_TARGET") {
 
 #[cfg(windows)]
 fn ignore_ctrl_c() {
+    type Handler = unsafe extern "system" fn(u32) -> i32;
     unsafe extern "system" {
-        fn SetConsoleCtrlHandler(handler: *const std::ffi::c_void, add: i32) -> i32;
+        fn SetConsoleCtrlHandler(handler: Option<Handler>, add: i32) -> i32;
     }
-    // SAFETY: a null handler with TRUE makes this process ignore Ctrl+C;
-    // the app (in the same console) still gets it and decides.
+    /// Handled: this process stays and waits for the app, which gets the
+    /// same event and decides.
+    unsafe extern "system" fn handled(_event: u32) -> i32 {
+        1
+    }
+    // SAFETY: registers a handler that lives as long as the process. Not
+    // `SetConsoleCtrlHandler(NULL, TRUE)`: that "ignore Ctrl+C" flag is
+    // inherited, and the app and every program it starts (a shell, ping)
+    // would ignore Ctrl+C too.
     unsafe {
-        SetConsoleCtrlHandler(std::ptr::null(), 1);
+        SetConsoleCtrlHandler(Some(handled), 1);
     }
 }
 
