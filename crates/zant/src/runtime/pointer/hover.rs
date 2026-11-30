@@ -64,7 +64,7 @@ impl Runtime {
         let target = self.tree.hit_test(p.x, p.y);
         self.set_hover(target);
         self.update_pointer_hover(target, p);
-        let hover_box = self.hover_box_for(target, p.x, p.y);
+        let hover_box = self.hover_box_for(p.x, p.y);
         self.set_hover_box(hover_box);
         if let Some(id) = self.pressed_button {
             let inside = self.tree.get(id).bounds.contains(p.x, p.y);
@@ -211,22 +211,11 @@ impl Runtime {
         }
     }
 
-    /// The container whose hover look applies: the nearest
-    /// one around the widget under the pointer, or the innermost one containing
-    /// the point.
-    fn hover_box_for(&self, target: Option<NodeId>, x: f32, y: f32) -> Option<NodeId> {
-        let Some(mut current) = target else {
-            return self.tree.hover_box_at(x, y);
-        };
-        loop {
-            let node = self.tree.get(current);
-            if let NodeData::Container(data) = &node.data
-                && data.hover_visual.is_some()
-            {
-                return Some(current);
-            }
-            current = node.parent?;
-        }
+    /// The container whose hover look applies (see `Tree::hover_box_at`):
+    /// around the widget under the pointer, or the innermost one under it,
+    /// even above an interactive node (a list row over the list's area).
+    fn hover_box_for(&self, x: f32, y: f32) -> Option<NodeId> {
+        self.tree.hover_box_at(x, y)
     }
 
     /// Moves the container hover look (paint-only, animated).
