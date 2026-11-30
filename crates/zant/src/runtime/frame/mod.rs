@@ -109,6 +109,10 @@ impl Runtime {
                 stats.phase(Phase::Layout, start);
             }
             self.tree.flip_enabled = true;
+            // things moved under a resting pointer
+            if !nested {
+                self.refresh_hover();
+            }
         }
         if resized && let Some(stats) = self.frame_stats.as_mut() {
             stats.resized(crate::platform::platform::monotonic_us());

@@ -22,4 +22,6 @@ mod hover;
 mod text;
 
 #[cfg(test)]
+mod hover_tests;
+#[cfg(test)]
 mod tests;

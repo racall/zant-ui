@@ -218,6 +218,29 @@ impl Runtime {
         self.tree.hover_box_at(x, y)
     }
 
+    /// The hover state again for the pointer where it rests, after the
+    /// layout moved things under it (a list scrolled by the wheel or the
+    /// keyboard, rows inserted above): the look follows what is under the
+    /// pointer, not the row it was on. Paint-only; no app callbacks (pointer
+    /// areas hear the next real move), nothing while pressed or dragging.
+    pub(crate) fn refresh_hover(&mut self) {
+        let Some([x, y]) = self.pointer_position else {
+            return;
+        };
+        if self.pointer_pressed
+            || self.sel_dragging
+            || self.pointer_capture.is_some()
+            || self.open_select.is_some()
+        {
+            return;
+        }
+        let target = self.tree.hit_test(x, y);
+        self.set_hover(target);
+        self.update_cursor(target);
+        let hover_box = self.hover_box_for(x, y);
+        self.set_hover_box(hover_box);
+    }
+
     /// Moves the container hover look (paint-only, animated).
     pub(crate) fn set_hover_box(&mut self, id: Option<NodeId>) {
         if self.hover_box == id {
