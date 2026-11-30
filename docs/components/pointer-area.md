@@ -13,7 +13,7 @@ export default function App() {
 }
 ```
 
-`hoverBackground` / `hoverBorderColor` 带过渡，只重绘；指针在子控件上也算悬停。`focusScope` 将 Tab / Shift+Tab 限制在最上层范围内（Modal 自带）。`onResize` 在首次及尺寸变化后调用，并在同一帧重建；Rust 回调可用 `ui::key_bounds(key)` 读取新尺寸。
+`hoverBackground` / `hoverBorderColor` 带过渡，只重绘；指针在子控件上也算悬停。同一时间只亮一处：取指针下最上层的节点，往上找最近的带悬停样式的容器（嵌套时内层亮、外层不亮）；Modal 等挡住指针的层下面不亮。滚动或布局变化后，指针不动也会换到它下面的那一行。`focusScope` 将 Tab / Shift+Tab 限制在最上层范围内（Modal 自带）。`onResize` 在首次及尺寸变化后调用，并在同一帧重建；Rust 回调可用 `ui::key_bounds(key)` 读取新尺寸。
 
 ## 原始指针（仅 Rust）
 

@@ -16,9 +16,9 @@ export default function App() {
 | `width`、`height`、`grow` | 自动、自动、1；需有确定视口高度 |
 | `alignment`、`followTail` | `"top"`、false；bottom 让短列表贴底，followTail 跟随增长的末尾，向上滚动后暂停 |
 | `overdraw`、`estimatedItemHeight`、`itemHeight` | 600、120、未指定；视口外预构建像素、未测量高度估值、固定行高（跳过测量） |
-| `gap`、`padding`、`background` | 0、0、无 |
+| `gap`、`padding`、`background` | 0、0、无；`padding` 只缩进内容，滚动条始终贴列表右边缘 |
 | `selectable`、`focusable`、`scrollbar` | false、true、true；文字选择、键盘滚动、滚动条 |
-| `scrollToIndex`、`scrollAlign` | 未指定、`"start"`；下标变化时滚到该条，另可选 center / end |
+| `scrollToIndex`、`scrollAlign` | 未指定、`"start"`；下标变化时滚到该条，负数表示不滚；另可选 center / end |
 | `layoutKey` | 数字；变化时重新测量并再次执行 scrollToIndex |
 
 聊天示例（`messages` 是应用数组，每项有稳定 id 和正文）：
