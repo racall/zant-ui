@@ -132,6 +132,36 @@ fn number_lists_are_vectors_of_f64() {
 }
 
 #[test]
+fn chart_numbers_match_their_option_fields() {
+    // LineChartOptions: width / height plain f32, max Option<f32>
+    let generated = compiled(
+        r#"function App() {
+            return <LineChart values={[1]} width={280} height={48} length={60} min={0} max={100}
+              lineWidth={1.5} areaOpacity={0.3} glow={3} gridColumns={12} gridRows={4} color={0xff5ce1ff} />;
+        }"#,
+        vec![],
+    );
+    generated
+        .assert_render("width: 280.0f32, ")
+        .assert_render("height: 48.0f32, ")
+        .assert_render("max: Some(100.0f32), ")
+        .assert_render("color: Some(");
+    // GaugeOptions: every number is a plain f32
+    let generated = compiled(
+        r#"function App() {
+            return <Gauge percent={40} size={56} thickness={3} startAngle={225} sweep={270}
+              segments={40} segmentGap={3} glow={3} trackColor={0x22000000}><Text>a</Text></Gauge>;
+        }"#,
+        vec![],
+    );
+    generated
+        .assert_render("percent: 40.0f32, ")
+        .assert_render("size: 56.0f32, ")
+        .assert_render("start_angle: 225.0f32, ")
+        .assert_render("track_color: Some(");
+}
+
+#[test]
 fn struct_lists_emit_typed_rust_structs() {
     let generated = compiled(
         r#"function App() {

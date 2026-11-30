@@ -62,7 +62,9 @@ pub fn parse(text: &str) -> Result<ThemeFile, String> {
 }
 
 /// `{ "colorPrimary": "#5ce1ff", "borderRadius": 4 }` → `(field, value)`.
-fn tokens(tokens: Option<&BTreeMap<String, serde_json::Value>>) -> Result<Vec<(String, String)>, String> {
+fn tokens(
+    tokens: Option<&BTreeMap<String, serde_json::Value>>,
+) -> Result<Vec<(String, String)>, String> {
     let Some(tokens) = tokens else {
         return Ok(Vec::new());
     };
@@ -70,15 +72,23 @@ fn tokens(tokens: Option<&BTreeMap<String, serde_json::Value>>) -> Result<Vec<(S
     let mut out = Vec::new();
     for (name, value) in tokens {
         let Some(prop) = props.iter().find(|prop| prop.name == name) else {
-            return Err(format!("unknown token `{name}` (use the names useTheme() has)"));
+            return Err(format!(
+                "unknown token `{name}` (use the names useTheme() has)"
+            ));
         };
         let code = match prop.kind {
-            Kind::Color => value.as_str().and_then(css_color).map(|argb| format!("0x{argb:08x}")),
+            Kind::Color => value
+                .as_str()
+                .and_then(css_color)
+                .map(|argb| format!("0x{argb:08x}")),
             Kind::Integer => value
                 .as_u64()
                 .filter(|v| *v <= u64::from(u32::MAX))
                 .map(|v| v.to_string()),
-            _ => value.as_f64().filter(|v| v.is_finite()).map(|v| float(v as f32)),
+            _ => value
+                .as_f64()
+                .filter(|v| v.is_finite())
+                .map(|v| float(v as f32)),
         };
         let Some(code) = code else {
             return Err(format!(
@@ -108,7 +118,7 @@ fn css_color(text: &str) -> Option<u32> {
             Some(0xff00_0000 | ((r * 0x11) << 16) | ((g * 0x11) << 8) | (b * 0x11))
         }
         6 => Some(0xff00_0000 | value),
-        8 => Some((value << 24) | (value >> 8)),
+        8 => Some(value.rotate_right(8)),
         _ => None,
     }
 }
@@ -185,7 +195,9 @@ mod tests {
             ]
         );
         let source = source(&theme);
-        assert!(source.contains("fn dark(theme: &mut zant::theme::Theme) {\n    theme.border_radius = 2.0;\n"));
+        assert!(source.contains(
+            "fn dark(theme: &mut zant::theme::Theme) {\n    theme.border_radius = 2.0;\n"
+        ));
         assert!(source.contains(
             "AppTheme { mode: Some(zant::tsx::app::ThemeMode::Dark), light: None, dark: Some(dark) }"
         ));
@@ -193,8 +205,16 @@ mod tests {
 
     #[test]
     fn mistakes_are_reported() {
-        assert!(parse(r##"{ "dark": { "colourPrimary": "#000" } }"##).unwrap_err().contains("colourPrimary"));
-        assert!(parse(r#"{ "light": { "colorPrimary": 3 } }"#).unwrap_err().contains("color"));
+        assert!(
+            parse(r##"{ "dark": { "colourPrimary": "#000" } }"##)
+                .unwrap_err()
+                .contains("colourPrimary")
+        );
+        assert!(
+            parse(r#"{ "light": { "colorPrimary": 3 } }"#)
+                .unwrap_err()
+                .contains("color")
+        );
         assert!(parse(r#"{ "mode": "dim" }"#).unwrap_err().contains("dim"));
         assert!(parse(r#"{ "colors": {} }"#).is_err());
         assert_eq!(parse("{}").unwrap(), ThemeFile::default());

@@ -13,6 +13,7 @@ mod bundle;
 mod command;
 mod console;
 mod create;
+mod theme;
 pub(crate) use console::filter_stderr;
 pub use console::{
     is_tty, prompt, prompt_yes_no, raw_logs, read_line, read_secret, run_app, spawn_app,
@@ -240,6 +241,8 @@ pub fn ensure_rust_project(root: &str) -> std::io::Result<()> {
          root = root),
         );
     }
+    // every build goes through here: a new theme.json must reach it
+    theme::track(Path::new(root));
     Ok(())
 }
 

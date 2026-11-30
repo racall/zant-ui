@@ -151,11 +151,15 @@ static APP_THEME: std::sync::Mutex<AppTheme> = std::sync::Mutex::new(AppTheme {
 });
 
 fn app_theme() -> AppTheme {
-    *APP_THEME.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+    *APP_THEME
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
 pub(crate) fn set_app_theme(theme: AppTheme) {
-    *APP_THEME.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = theme;
+    *APP_THEME
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner()) = theme;
 }
 
 /// The theme the app uses when nothing forces one: `app.config.json`

@@ -29,9 +29,9 @@ pub use app::{App, RunOptions, run};
 #[cfg(feature = "pdf")]
 pub use builders::pdf_preview;
 pub use builders::{
-    alert, avatar, button, card, checkbox, gauge, line_chart, clickable, column, dismiss_layer, divider, heading,
-    icon, icon_button, image, input, link, paragraph, pointer_area, progress, radio_group,
-    rich_text, row, select, space, r#switch, tabs, tag, text, title, tooltip, vector,
+    alert, avatar, button, card, checkbox, clickable, column, dismiss_layer, divider, gauge,
+    heading, icon, icon_button, image, input, line_chart, link, paragraph, pointer_area, progress,
+    radio_group, rich_text, row, select, space, r#switch, tabs, tag, text, title, tooltip, vector,
 };
 pub use commands::{
     Command, CommandKind, MAX_COMMANDS, focus, queue_command_for, requeue_command,
@@ -53,12 +53,12 @@ pub use portals::portal;
 /// The local-state types the runtime holds (`core::local_state`).
 pub use crate::core::local_state::{Slot as LocalSlot, Store as LocalStateStore};
 pub use options::{
-    AlertOptions, AlertType, AvatarOptions, GaugeOptions, LineChartOptions, BoxOptions, ButtonOptions, CardOptions,
-    ClickableOptions, DismissLayerOptions, DividerOptions, HeadingOptions, IconButtonOptions,
-    IconOptions, ImageOptions, InputOptions, LinkOptions, MemoOptions, ParagraphOptions,
-    PdfOptions, PointerAreaOptions, ProgressOptions, RadioGroupOptions, RadioOption,
-    RichTextOptions, SelectOptions, SpaceOptions, TabItem, TabsOptions, TagOptions, TextOptions,
-    ToggleOptions, TooltipOptions, VectorOptions,
+    AlertOptions, AlertType, AvatarOptions, BoxOptions, ButtonOptions, CardOptions,
+    ClickableOptions, DismissLayerOptions, DividerOptions, GaugeOptions, HeadingOptions,
+    IconButtonOptions, IconOptions, ImageOptions, InputOptions, LineChartOptions, LinkOptions,
+    MemoOptions, ParagraphOptions, PdfOptions, PointerAreaOptions, ProgressOptions,
+    RadioGroupOptions, RadioOption, RichTextOptions, SelectOptions, SpaceOptions, TabItem,
+    TabsOptions, TagOptions, TextOptions, ToggleOptions, TooltipOptions, VectorOptions,
 };
 pub use styled::{Style, inset, inset_xy, styled};
 

@@ -25,7 +25,7 @@
 - 颜色写 `#rgb`、`#rrggbb` 或 `#rrggbbaa`（透明度在最后，和 TSX 颜色一致）；尺寸写数字；动效时长写整数毫秒。
 - 未知 token、类型不对、`mode` 拼错时构建报错并指出文件和键。
 - 所有内置组件和 `useTheme()` 都使用覆盖后的值；`ZANT_THEME=light|dark` 仍可临时固定模式（同样套用覆盖）。
-- 首次新建 `theme.json` 后重启一次 `zant run`，之后的修改都会热刷新。
+- `zant run` / `compile` / `package` 会自动识别新建的 `theme.json`；不经 `zant` 直接用 `cargo build` 时，新建后需 `touch app.config.json` 让构建脚本重新运行（之后的修改 Cargo 会自己跟踪）。
 
 Rust 应用：`zant::tsx::app::Config { theme: zant::tsx::app::AppTheme { mode, light, dark }, .. }`，
 `light` / `dark` 是 `fn(&mut zant::theme::Theme)`。

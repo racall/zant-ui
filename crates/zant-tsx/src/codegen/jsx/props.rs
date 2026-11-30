@@ -48,7 +48,11 @@ pub(super) fn optional_field(owner: &str, prop: &Prop) -> bool {
 /// no optionality flag, so this mirrors the frozen option-struct declarations.
 pub(super) fn number_optional(owner: &str, field: &str) -> bool {
     match field {
-        "width" => !matches!(owner, "DropdownMenu" | "PdfPreview" | "Progress"),
+        "width" => !matches!(
+            owner,
+            "DropdownMenu" | "PdfPreview" | "Progress" | "LineChart"
+        ),
+        "max" => owner == "LineChart",
         "height" => matches!(
             owner,
             "Card"

@@ -224,6 +224,7 @@ fn rust_builder_names() -> Vec<String> {
     const SOURCES: &[&str] = &[
         include_str!("../../../zant/src/ui/builders/mod.rs"),
         include_str!("../../../zant/src/ui/builders/charts.rs"),
+        include_str!("../../../zant/src/ui/builders/gauge.rs"),
         include_str!("../../../zant/src/ui/builders/choice.rs"),
         include_str!("../../../zant/src/ui/builders/containers.rs"),
         include_str!("../../../zant/src/ui/builders/feedback.rs"),

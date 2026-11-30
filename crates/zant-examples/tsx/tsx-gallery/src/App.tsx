@@ -65,6 +65,13 @@ export default function Gallery() {
             <Alert type="success" title={`Hello, ${name}`} description="State flows from TSX into native Zant components." />
             <Alert type={agree ? "info" : "warning"} title="Terms" description={agree ? "Thanks for agreeing." : "Please accept the terms to pick Enterprise."} />
             <Progress key="progress" percent={progress} width={360} />
+            <Row gap={16} alignItems="center">
+              <Gauge key="gauge" percent={progress} size={56} thickness={4} startAngle={225} sweep={270} glow={2}>
+                <Text size={12}>{`${progress}`}</Text>
+              </Gauge>
+              <LineChart key="trend" values={[10, 30, 18, 60, 42, progress]} width={280} height={48} length={12}
+                max={100} dot={true} gridColumns={8} gridRows={3} />
+            </Row>
             <Row gap={8} alignItems="center">
               <Button key="advance" onClick={() => setProgress(progress >= 100 ? 0 : progress + 20)}>
                 Advance

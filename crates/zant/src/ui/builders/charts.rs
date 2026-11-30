@@ -1,6 +1,6 @@
-//! Chart builders: `line_chart` (a smooth line over a fading area) and
-//! `gauge` (a ring or arc). Both are vector drawings the renderer paints
-//! with Skia, the same on every platform.
+//! Chart builders: `line_chart` (a smooth line over a fading area) here,
+//! `gauge` (a ring or arc) in `gauge.rs`. Both are vector drawings the
+//! renderer paints with Skia, the same on every platform.
 #![forbid(unsafe_code)]
 
 use std::rc::Rc;
@@ -8,19 +8,18 @@ use std::rc::Rc;
 use crate::Str;
 use crate::core::node::{FlexStyle, NodeKind};
 use crate::core::vector::{Command, Drawing, Path, Point, Rect};
-use crate::flex;
 
 use super::super::context::current_theme;
 use super::super::element::{Element, Node};
-use super::super::options::{GaugeOptions, LineChartOptions};
+use super::super::options::LineChartOptions;
 
 /// `color` with its alpha scaled by `factor`.
-fn fade(color: u32, factor: f32) -> u32 {
+pub(super) fn fade(color: u32, factor: f32) -> u32 {
     let alpha = ((color >> 24) as f32 * factor.clamp(0.0, 1.0)).round() as u32;
     (alpha << 24) | (color & 0x00ff_ffff)
 }
 
-fn fill(points: Vec<Point>, color: u32) -> Command {
+pub(super) fn fill(points: Vec<Point>, color: u32) -> Command {
     Command::Path(Path {
         points,
         color,
@@ -51,7 +50,7 @@ fn dot(x: f32, y: f32, radius: f32, color: u32) -> Command {
 
 /// A drawing laid out from the top-left corner (`commands` in y-down box
 /// coordinates), moved to the baseline origin vector drawings use.
-fn boxed(mut commands: Vec<Command>, width: f32, height: f32) -> Drawing {
+pub(super) fn boxed(mut commands: Vec<Command>, width: f32, height: f32) -> Drawing {
     for command in &mut commands {
         match command {
             Command::Rect(rect) => rect.y -= height,
@@ -72,7 +71,7 @@ fn boxed(mut commands: Vec<Command>, width: f32, height: f32) -> Drawing {
     }
 }
 
-fn vector_node(key: Option<Str>, drawing: Drawing, layout: FlexStyle) -> Node {
+pub(super) fn vector_node(key: Option<Str>, drawing: Drawing, layout: FlexStyle) -> Node {
     Node::new(Element {
         kind: NodeKind::Vector,
         key,
@@ -180,7 +179,11 @@ pub(crate) fn line_commands(options: &LineChartOptions, color: u32, grid: u32) -
     let right = width - marker.max(line / 2.0);
     let usable = (height - pad - line / 2.0).max(1.0);
     let slots = (options.length.round().max(0.0) as usize).max(n);
-    let step = if slots > 1 { right / (slots - 1) as f32 } else { 0.0 };
+    let step = if slots > 1 {
+        right / (slots - 1) as f32
+    } else {
+        0.0
+    };
     let base = if options.invert { 0.0 } else { height };
     let points: Vec<Point> = values
         .iter()
@@ -213,7 +216,14 @@ pub(crate) fn line_commands(options: &LineChartOptions, color: u32, grid: u32) -
                 .iter()
                 .map(|p| {
                     let y = p[1] + toward * offset;
-                    [p[0], if options.invert { y.max(base) } else { y.min(base) }]
+                    [
+                        p[0],
+                        if options.invert {
+                            y.max(base)
+                        } else {
+                            y.min(base)
+                        },
+                    ]
                 })
                 .collect()
         };
@@ -231,8 +241,16 @@ pub(crate) fn line_commands(options: &LineChartOptions, color: u32, grid: u32) -
     }
     if curve.len() > 1 {
         if options.glow > 0.0 {
-            commands.push(stroke(curve.clone(), fade(color, 0.10), line + options.glow * 2.0));
-            commands.push(stroke(curve.clone(), fade(color, 0.22), line + options.glow));
+            commands.push(stroke(
+                curve.clone(),
+                fade(color, 0.10),
+                line + options.glow * 2.0,
+            ));
+            commands.push(stroke(
+                curve.clone(),
+                fade(color, 0.22),
+                line + options.glow,
+            ));
         }
         commands.push(stroke(curve, color, line));
     }
@@ -264,125 +282,19 @@ pub fn line_chart(options: LineChartOptions) -> Node {
     )
 }
 
-/// A point at `radius` from `center`, `degrees` clockwise from 12 o'clock.
-fn polar(center: f32, radius: f32, degrees: f32) -> Point {
-    let angle = degrees.to_radians();
-    [center + radius * angle.sin(), center - radius * angle.cos()]
-}
-
-/// The ring between `inner` and `outer` from `start` over `sweep` degrees.
-fn sector(center: f32, inner: f32, outer: f32, start: f32, sweep: f32) -> Vec<Point> {
-    let steps = ((sweep.abs() / 3.0).ceil() as usize).max(2);
-    let mut points = Vec::with_capacity(steps * 2 + 2);
-    for i in 0..=steps {
-        points.push(polar(center, outer, start + sweep * i as f32 / steps as f32));
-    }
-    for i in (0..=steps).rev() {
-        points.push(polar(center, inner.max(0.0), start + sweep * i as f32 / steps as f32));
-    }
-    points
-}
-
-/// The commands of a gauge in box coordinates.
-pub(crate) fn gauge_commands(options: &GaugeOptions, color: u32, track: u32) -> Vec<Command> {
-    let size = options.size.max(1.0);
-    let center = size / 2.0;
-    let glow = options.glow.max(0.0);
-    let outer = (center - glow).max(1.0);
-    let inner = (outer - options.thickness.max(0.5)).max(0.0);
-    let sweep = options.sweep.clamp(0.0, 360.0);
-    let start = options.start_angle;
-    let percent = options.percent.clamp(0.0, 100.0);
-    let mut commands = Vec::new();
-    let mut lit: Vec<(f32, f32)> = Vec::new();
-    let segments = options.segments.round().max(0.0) as usize;
-    if segments > 0 {
-        let full = sweep >= 359.99;
-        let gaps = if full { segments } else { segments.saturating_sub(1) };
-        let gap = options.segment_gap.max(0.0).min(sweep / segments as f32 * 0.8);
-        let each = (sweep - gap * gaps as f32) / segments as f32;
-        // a segment lights once the value reaches its middle
-        let on = ((percent / 100.0) * segments as f32).round() as usize;
-        for i in 0..segments {
-            let from = start + i as f32 * (each + gap);
-            if i < on {
-                lit.push((from, each));
-            } else {
-                commands.push(fill(sector(center, inner, outer, from, each), track));
-            }
-        }
-    } else {
-        if percent < 100.0 {
-            let done = sweep * percent / 100.0;
-            commands.push(fill(sector(center, inner, outer, start + done, sweep - done), track));
-        }
-        if percent > 0.0 {
-            lit.push((start, sweep * percent / 100.0));
-        }
-    }
-    for (from, span) in &lit {
-        if glow > 0.0 {
-            commands.push(fill(
-                sector(center, inner - glow, outer + glow, *from, *span),
-                fade(color, 0.08),
-            ));
-            commands.push(fill(
-                sector(center, inner - glow / 2.0, outer + glow / 2.0, *from, *span),
-                fade(color, 0.16),
-            ));
-        }
-    }
-    for (from, span) in lit {
-        commands.push(fill(sector(center, inner, outer, from, span), color));
-    }
-    commands
-}
-
-/// `ui::gauge`: a ring or arc filled to `percent`, its children centered.
-pub fn gauge(options: GaugeOptions) -> Node {
-    let theme = current_theme();
-    let color = options.color.unwrap_or(theme.color_primary);
-    let track = options.track_color.unwrap_or(theme.color_fill_secondary);
-    let size = options.size.max(1.0);
-    let ring = vector_node(
-        None,
-        boxed(gauge_commands(&options, color, track), size, size),
-        FlexStyle {
-            width: Some(size),
-            height: Some(size),
-            absolute: true,
-            top: Some(0.0),
-            left: Some(0.0),
-            ..FlexStyle::default()
-        },
-    );
-    let mut children = Vec::with_capacity(options.children.len() + 1);
-    children.push(ring);
-    children.extend(options.children);
-    Node::new(Element {
-        kind: NodeKind::Container,
-        key: options.key,
-        layout: FlexStyle {
-            direction: flex::Direction::Column,
-            justify: flex::Justify::Center,
-            align_items: flex::Align::Center,
-            width: Some(size),
-            height: Some(size),
-            shrink: 0.0,
-            ..FlexStyle::default()
-        },
-        children,
-        ..Element::default()
-    })
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
     fn the_monotone_curve_stays_between_its_points() {
-        let points = [[0.0, 10.0], [10.0, 0.0], [20.0, 0.0], [30.0, 10.0], [40.0, 10.0]];
+        let points = [
+            [0.0, 10.0],
+            [10.0, 0.0],
+            [20.0, 0.0],
+            [30.0, 10.0],
+            [40.0, 10.0],
+        ];
         let curve = monotone(&points, 8);
         assert_eq!(curve.first(), Some(&points[0]));
         assert_eq!(curve.last(), Some(&points[4]));
@@ -428,38 +340,17 @@ mod tests {
             area: false,
             ..Default::default()
         };
-        let down = line_commands(&LineChartOptions { invert: true, ..options.clone() }, 0xff00_ffff, 0);
+        let down = line_commands(
+            &LineChartOptions {
+                invert: true,
+                ..options.clone()
+            },
+            0xff00_ffff,
+            0,
+        );
         let Some(Command::Path(path)) = down.last() else {
             panic!("no line");
         };
         assert!(path.points.iter().all(|p| p[1] < 1.0));
-    }
-
-    #[test]
-    fn segments_light_up_to_the_percent() {
-        let options = GaugeOptions {
-            percent: 50.0,
-            segments: 10.0,
-            ..Default::default()
-        };
-        let commands = gauge_commands(&options, 0xff00_ff00, 0xff11_1111);
-        let lit = commands
-            .iter()
-            .filter(|c| matches!(c, Command::Path(p) if p.color == 0xff00_ff00))
-            .count();
-        assert_eq!(lit, 5);
-        assert_eq!(commands.len(), 10);
-    }
-
-    #[test]
-    fn a_continuous_gauge_is_track_then_fill() {
-        let options = GaugeOptions {
-            percent: 25.0,
-            ..Default::default()
-        };
-        let commands = gauge_commands(&options, 0xff00_ff00, 0xff11_1111);
-        assert_eq!(commands.len(), 2);
-        let empty = gauge_commands(&GaugeOptions::default(), 0xff00_ff00, 0xff11_1111);
-        assert_eq!(empty.len(), 1);
     }
 }

@@ -64,6 +64,7 @@ pub fn cmd_hot(release: bool) -> std::io::Result<()> {
     let mut watches = watch::Watches::start(Path::new(&root), &last, tx.clone());
     step(tr!(en: "Initial build", zh: "首次编译"));
     let mut generation = 0u32;
+    crate::theme::track(Path::new(&root));
     let library = match build_library(&paths, release, &mut generation) {
         Ok(library) => library,
         Err(_) => fail(tr!(en: "Build failed", zh: "编译失败")),
@@ -140,6 +141,7 @@ pub fn cmd_hot(release: bool) -> std::io::Result<()> {
             "{}",
             tr!(en: "\nChanges detected, rebuilding...", zh: "\n检测到改动，重新编译...",)
         );
+        crate::theme::track(Path::new(&root));
         match build_library(&paths, release, &mut generation) {
             Ok(library) => {
                 host.send("clear");

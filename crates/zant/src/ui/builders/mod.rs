@@ -25,17 +25,19 @@ pub mod choice;
 pub mod containers;
 pub mod feedback;
 pub mod form;
+pub mod gauge;
 pub mod interaction;
 pub mod media;
 #[cfg(feature = "pdf")]
 pub mod pdf_preview;
 pub mod typography;
 
-pub use charts::{gauge, line_chart};
+pub use charts::line_chart;
 pub use choice::{radio_group, select, tabs};
 pub use containers::{card, divider, space, tag};
 pub use feedback::{alert, avatar, progress};
 pub use form::{checkbox, input, r#switch};
+pub use gauge::gauge;
 pub use interaction::{clickable, dismiss_layer, pointer_area, tooltip};
 pub use media::{icon, icon_button, image, vector};
 #[cfg(feature = "pdf")]

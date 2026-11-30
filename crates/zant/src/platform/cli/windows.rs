@@ -1,160 +1,9 @@
-//! Command-line support for apps with `cli.command` (see [`crate::cli`]):
-//! the Windows console attach and putting the command on PATH.
+//! Windows: the console attach and the `bin` folder on the user's PATH.
 
 use std::path::{Path, PathBuf};
 
-/// Whether the app's command is on PATH (see [`crate::cli::tool_status`]).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ToolState {
-    /// The command runs this copy of the app.
-    Installed,
-    /// Not installed.
-    Missing,
-    /// Installed for another copy (the app moved, or another copy installed
-    /// it); installing again repairs it.
-    Stale,
-    /// This copy cannot install it: macOS App Translocation (run from a
-    /// download / disk image), or a Windows build without the
-    /// `bin\<command>.exe` launcher (not packaged by `zant package`).
-    Unavailable,
-}
+use super::{ToolState, current_exe};
 
-fn current_exe() -> Option<PathBuf> {
-    std::env::current_exe()
-        .ok()
-        .map(|exe| exe.canonicalize().unwrap_or(exe))
-}
-
-// ------------------------------------------------------------------ macOS
-
-#[cfg(target_os = "macos")]
-const BIN: &str = "/usr/local/bin";
-
-#[cfg(target_os = "macos")]
-fn link(command: &str) -> PathBuf {
-    Path::new(BIN).join(command)
-}
-
-#[cfg(target_os = "macos")]
-pub fn tool_status(command: &str) -> ToolState {
-    let Some(exe) = current_exe() else {
-        return ToolState::Unavailable;
-    };
-    if exe.to_string_lossy().contains("/AppTranslocation/") {
-        return ToolState::Unavailable;
-    }
-    let link = link(command);
-    match std::fs::symlink_metadata(&link) {
-        Err(_) => ToolState::Missing,
-        Ok(meta) if !meta.file_type().is_symlink() => ToolState::Stale,
-        Ok(_) => match link.canonicalize() {
-            Ok(target) if target == exe => ToolState::Installed,
-            _ => ToolState::Stale,
-        },
-    }
-}
-
-/// An AppleScript string literal.
-#[cfg(target_os = "macos")]
-fn apple_string(text: &str) -> String {
-    format!("\"{}\"", text.replace('\\', "\\\\").replace('"', "\\\""))
-}
-
-/// A single-quoted shell word.
-#[cfg(target_os = "macos")]
-fn shell_word(text: &str) -> String {
-    format!("'{}'", text.replace('\'', "'\\''"))
-}
-
-/// Runs `script` with sh, as the user when that is enough, else as an
-/// administrator (the system password dialog).
-#[cfg(target_os = "macos")]
-fn run_shell(script: &str, needs_admin: bool) -> Result<(), String> {
-    use std::process::Command;
-    let output = if needs_admin {
-        Command::new("/usr/bin/osascript")
-            .arg("-e")
-            .arg(format!(
-                "do shell script {} with administrator privileges",
-                apple_string(script)
-            ))
-            .output()
-    } else {
-        Command::new("/bin/sh").arg("-c").arg(script).output()
-    }
-    .map_err(|error| error.to_string())?;
-    if output.status.success() {
-        return Ok(());
-    }
-    let message = String::from_utf8_lossy(&output.stderr).trim().to_string();
-    // -128: the user cancelled the password dialog
-    if message.contains("-128") {
-        return Err("cancelled".into());
-    }
-    Err(if message.is_empty() {
-        "failed".into()
-    } else {
-        message
-    })
-}
-
-#[cfg(target_os = "macos")]
-fn writable(dir: &str) -> bool {
-    let probe = Path::new(dir).join(format!(".zant-probe-{}", std::process::id()));
-    let ok = std::fs::write(&probe, b"").is_ok();
-    let _ = std::fs::remove_file(&probe);
-    ok
-}
-
-#[cfg(target_os = "macos")]
-pub fn install_tool(command: &str) -> Result<(), String> {
-    if tool_status(command) == ToolState::Unavailable {
-        return Err("unavailable".into());
-    }
-    let exe = current_exe().ok_or("unavailable")?;
-    let link = link(command);
-    if let Ok(meta) = std::fs::symlink_metadata(&link)
-        && !meta.file_type().is_symlink()
-    {
-        // never replace a real file someone put there
-        return Err(format!("{} exists", link.display()));
-    }
-    let script = format!(
-        "mkdir -p {bin} && ln -sfn {exe} {link}",
-        bin = shell_word(BIN),
-        exe = shell_word(&exe.to_string_lossy()),
-        link = shell_word(&link.to_string_lossy()),
-    );
-    run_shell(&script, !writable(BIN))
-}
-
-#[cfg(target_os = "macos")]
-pub fn uninstall_tool(command: &str) -> Result<(), String> {
-    let link = link(command);
-    match std::fs::symlink_metadata(&link) {
-        Err(_) => return Ok(()),
-        Ok(meta) if !meta.file_type().is_symlink() => {
-            return Err(format!("{} is not a link", link.display()));
-        }
-        Ok(_) => {}
-    }
-    if std::fs::remove_file(&link).is_ok() {
-        return Ok(());
-    }
-    run_shell(
-        &format!("rm -f {}", shell_word(&link.to_string_lossy())),
-        true,
-    )
-}
-
-#[cfg(target_os = "macos")]
-pub fn attach_console() -> bool {
-    true
-}
-
-// ---------------------------------------------------------------- Windows
-
-#[cfg(windows)]
 mod win {
     use std::ffi::c_void;
 
@@ -244,7 +93,6 @@ mod win {
     }
 }
 
-#[cfg(windows)]
 pub fn attach_console() -> bool {
     use win::*;
     // SAFETY: plain Win32 calls; the names are NUL-terminated UTF-16.
@@ -293,12 +141,10 @@ pub fn attach_console() -> bool {
 }
 
 /// `<exe folder>\bin`, where `zant package` puts the console launcher.
-#[cfg(windows)]
 fn bin_dir() -> Option<PathBuf> {
     Some(current_exe()?.parent()?.join("bin"))
 }
 
-#[cfg(windows)]
 fn same_dir(a: &str, b: &Path) -> bool {
     let norm = |s: &str| {
         s.trim()
@@ -315,7 +161,6 @@ fn same_dir(a: &str, b: &Path) -> bool {
     a == b || expanded == b
 }
 
-#[cfg(windows)]
 fn expand(text: &str) -> String {
     let mut out = String::new();
     let mut rest = text;
@@ -346,7 +191,6 @@ fn expand(text: &str) -> String {
 }
 
 /// The user's `Path` (HKCU\Environment) and its registry type.
-#[cfg(windows)]
 fn read_user_path() -> Result<(String, u32), String> {
     use win::*;
     let (sub, name) = (wide("Environment"), wide("Path"));
@@ -410,7 +254,6 @@ fn read_user_path() -> Result<(String, u32), String> {
     }
 }
 
-#[cfg(windows)]
 fn write_user_path(value: &str, kind: u32) -> Result<(), String> {
     use win::*;
     let (sub, name, data) = (wide("Environment"), wide("Path"), wide(value));
@@ -450,7 +293,6 @@ fn write_user_path(value: &str, kind: u32) -> Result<(), String> {
     Ok(())
 }
 
-#[cfg(windows)]
 pub fn tool_status(command: &str) -> ToolState {
     let Some(bin) = bin_dir() else {
         return ToolState::Unavailable;
@@ -468,7 +310,6 @@ pub fn tool_status(command: &str) -> ToolState {
     }
 }
 
-#[cfg(windows)]
 pub fn install_tool(command: &str) -> Result<(), String> {
     if tool_status(command) == ToolState::Unavailable {
         return Err("unavailable".into());
@@ -489,7 +330,6 @@ pub fn install_tool(command: &str) -> Result<(), String> {
     write_user_path(&next, kind)
 }
 
-#[cfg(windows)]
 pub fn uninstall_tool(_command: &str) -> Result<(), String> {
     let bin = bin_dir().ok_or("unavailable")?;
     let (path, kind) = read_user_path()?;
@@ -506,27 +346,7 @@ pub fn uninstall_tool(_command: &str) -> Result<(), String> {
 
 // ------------------------------------------------------------------ other
 
-#[cfg(not(any(target_os = "macos", windows)))]
-pub fn tool_status(_command: &str) -> ToolState {
-    ToolState::Unavailable
-}
-
-#[cfg(not(any(target_os = "macos", windows)))]
-pub fn install_tool(_command: &str) -> Result<(), String> {
-    Err("unavailable".into())
-}
-
-#[cfg(not(any(target_os = "macos", windows)))]
-pub fn uninstall_tool(_command: &str) -> Result<(), String> {
-    Ok(())
-}
-
-#[cfg(not(any(target_os = "macos", windows)))]
-pub fn attach_console() -> bool {
-    true
-}
-
-#[cfg(all(test, windows))]
+#[cfg(test)]
 mod tests {
     use super::*;
 
@@ -542,22 +362,5 @@ mod tests {
             dir
         ));
         assert!(!same_dir(r"C:\Users\me\AppData\Local\Programs\App", dir));
-    }
-}
-
-#[cfg(all(test, target_os = "macos"))]
-mod mac_tests {
-    use super::*;
-
-    #[test]
-    fn shell_and_applescript_quoting() {
-        assert_eq!(
-            shell_word("/Applications/My App.app"),
-            "'/Applications/My App.app'"
-        );
-        assert_eq!(shell_word("it's"), "'it'\\''s'");
-        assert_eq!(apple_string(r#"a "b" \c"#), r#""a \"b\" \\c""#);
-        // a link that does not exist is missing, not stale
-        assert_eq!(tool_status("zant-test-no-such-command"), ToolState::Missing);
     }
 }
