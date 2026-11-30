@@ -1583,6 +1583,46 @@ declare module "zant" {
   }
   export function Progress(props: ProgressProps): JSX.Element;
 
+  export interface LineChartProps {
+    key?: string | number;
+    values?: number[];
+    width?: number;
+    height?: number;
+    length?: number;
+    min?: number;
+    max?: number;
+    color?: Color;
+    lineWidth?: number;
+    smooth?: boolean;
+    area?: boolean;
+    areaOpacity?: number;
+    glow?: number;
+    invert?: boolean;
+    dot?: boolean;
+    gridColumns?: number;
+    gridRows?: number;
+    gridColor?: Color;
+    style?: Partial<Omit<LineChartProps, "style" | "key" | "children">>;
+  }
+  export function LineChart(props: LineChartProps): JSX.Element;
+
+  export interface GaugeProps {
+    key?: string | number;
+    percent?: number;
+    size?: number;
+    thickness?: number;
+    color?: Color;
+    trackColor?: Color;
+    startAngle?: number;
+    sweep?: number;
+    segments?: number;
+    segmentGap?: number;
+    glow?: number;
+    children?: Children;
+    style?: Partial<Omit<GaugeProps, "style" | "key" | "children">>;
+  }
+  export function Gauge(props: GaugeProps): JSX.Element;
+
   export interface DropdownMenuProps {
     key?: string | number;
     items: {

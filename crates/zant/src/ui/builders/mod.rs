@@ -20,6 +20,7 @@ use super::context::current_theme;
 use super::element::{Element, Node};
 use super::options::{BoxOptions, ButtonOptions, TextOptions};
 
+pub mod charts;
 pub mod choice;
 pub mod containers;
 pub mod feedback;
@@ -30,6 +31,7 @@ pub mod media;
 pub mod pdf_preview;
 pub mod typography;
 
+pub use charts::{gauge, line_chart};
 pub use choice::{radio_group, select, tabs};
 pub use containers::{card, divider, space, tag};
 pub use feedback::{alert, avatar, progress};

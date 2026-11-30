@@ -260,8 +260,8 @@ pub fn paint(canvas: Canvas, drawing: &Drawing, x: f32, baseline: f32) {
                 line.width,
             ),
             Command::Path(path) => {
-                // At most 128 points per path are painted.
-                let count = path.points.len().min(128);
+                // At most 4096 points per path are painted.
+                let count = path.points.len().min(4096);
                 let points: Vec<Point> = path.points[..count]
                     .iter()
                     .map(|point| [x + point[0], baseline + point[1]])

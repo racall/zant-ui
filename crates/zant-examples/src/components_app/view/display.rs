@@ -65,6 +65,48 @@ pub(super) fn display(app: &mut ComponentsApp, theme: Theme) -> ui::Node {
                     }),
                 ],
             ),
+            // charts follow the progress value: a gauge and a short history
+            row(
+                12.0,
+                vec![
+                    ui::gauge(ui::GaugeOptions {
+                        key: Some("gauge".into()),
+                        percent: app.progress,
+                        size: 56.0,
+                        thickness: 5.0,
+                        start_angle: 225.0,
+                        sweep: 270.0,
+                        children: vec![ui::text(
+                            format!("{}", app.progress as u32),
+                            TextOptions {
+                                size: 12.0,
+                                ..Default::default()
+                            },
+                        )],
+                        ..Default::default()
+                    }),
+                    ui::gauge(ui::GaugeOptions {
+                        key: Some("gauge-segments".into()),
+                        percent: app.progress,
+                        size: 56.0,
+                        thickness: 4.0,
+                        segments: 24.0,
+                        ..Default::default()
+                    }),
+                    ui::line_chart(ui::LineChartOptions {
+                        key: Some("line-chart".into()),
+                        values: vec![10.0, 30.0, 18.0, 60.0, 42.0, f64::from(app.progress)],
+                        width: 200.0,
+                        height: 48.0,
+                        length: 12.0,
+                        max: Some(100.0),
+                        dot: true,
+                        grid_columns: 8.0,
+                        grid_rows: 3.0,
+                        ..Default::default()
+                    }),
+                ],
+            ),
             row(
                 10.0,
                 DISPLAY_ICONS

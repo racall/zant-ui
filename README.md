@@ -155,7 +155,7 @@ export default function App() {
 }
 ```
 
-Event handlers read the current render's state snapshot; use a functional setter when an update needs the latest value. Use `useTheme()` and theme tokens for colors, and `View` / `Row` / `Column` for layout. See [TSX syntax and hooks](docs/tsx.md) (Chinese).
+Event handlers read the current render's state snapshot; use a functional setter when an update needs the latest value. Use `useTheme()` and theme tokens for colors (override them in `theme.json`, see [Theme](docs/theme.md)), and `View` / `Row` / `Column` for layout. See [TSX syntax and hooks](docs/tsx.md) (Chinese).
 
 ### Multiple windows
 
@@ -224,6 +224,8 @@ The detailed documentation is currently in Chinese.
 | Native module specs and Rust implementations | [Native modules](docs/tsx-native.md) |
 | Project generation, icons, and hot reload | [Scaffolding](docs/scaffold.md) |
 | App metadata and window settings | [Window configuration](docs/window-config.md) |
+| Design tokens and fixed light / dark mode (`theme.json`) | [Theme](docs/theme.md) |
+| Charts (`LineChart`, `Gauge`) | [Charts](docs/components/charts.md) |
 | Signing, notarization, installers, stores, and CI | [Release builds](docs/build.md) |
 | Components and styling | [Component index](docs/components/README.md), [Style overrides](docs/components/style.md) |
 | Windows, tray, shortcuts, and clipboard | [Desktop integration](docs/desktop.md) |

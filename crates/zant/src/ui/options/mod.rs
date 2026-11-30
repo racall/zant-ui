@@ -23,6 +23,7 @@ use crate::renderer::text;
 use super::actions::{Action, BoolAction, IndexAction, KeyAction, PointerAction, TextAction};
 use super::element::Node;
 
+mod charts;
 mod controls;
 mod display;
 mod layout;
@@ -31,6 +32,7 @@ mod media;
 mod tests;
 mod typography;
 
+pub use self::charts::*;
 pub use self::controls::*;
 pub use self::display::*;
 pub use self::layout::*;
@@ -75,4 +77,6 @@ pub static TSX_REGISTRY: &[&tsx_props::TsxStruct] = &[
     &<AlertOptions as tsx_props::TsxProps>::TSX,
     &<AvatarOptions as tsx_props::TsxProps>::TSX,
     &<ProgressOptions as tsx_props::TsxProps>::TSX,
+    &<LineChartOptions as tsx_props::TsxProps>::TSX,
+    &<GaugeOptions as tsx_props::TsxProps>::TSX,
 ];

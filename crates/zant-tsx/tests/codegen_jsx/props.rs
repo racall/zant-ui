@@ -121,6 +121,17 @@ fn string_lists_are_vectors_of_str() {
 }
 
 #[test]
+fn number_lists_are_vectors_of_f64() {
+    let generated = compiled(
+        r#"function App() {
+            return <LineChart values={[1, 2.5]} glow={3} />;
+        }"#,
+        vec![],
+    );
+    generated.assert_render("values: vec![1.0f64, 2.5f64], ");
+}
+
+#[test]
 fn struct_lists_emit_typed_rust_structs() {
     let generated = compiled(
         r#"function App() {

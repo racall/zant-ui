@@ -53,6 +53,8 @@ impl Inputs {
             }
         }
         sources.extend(CONFIG.map(|path| root.join(path)));
+        // the design tokens: rebuilt and swapped in like a source
+        sources.push(root.join("theme.json"));
         if let Ok(entries) = std::fs::read_dir(root.join("locales")) {
             sources.extend(entries.flatten().filter_map(|entry| {
                 entry

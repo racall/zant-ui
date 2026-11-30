@@ -44,6 +44,9 @@ pub(super) fn classify(path: &Path, imported_assets: &BTreeSet<PathBuf>) -> Chan
     {
         return Change::Restart;
     }
+    if path == Path::new("theme.json") {
+        return Change::HotReload;
+    }
     let extension = path.extension().and_then(|ext| ext.to_str()).unwrap_or("");
     if path.starts_with("locales") {
         return if parts.len() == 2 && extension == "json" {
@@ -86,6 +89,7 @@ mod tests {
                     "src/badge.svg",
                     "locales/en.json",
                     "locales/zh-CN.json",
+                    "theme.json",
                 ],
             ),
             (

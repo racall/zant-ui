@@ -209,6 +209,10 @@ pub fn property(
             let code = jsx_values::strings(g, c, prop, e)?;
             put(fields, prop, code);
         }
+        Kind::NumberList => {
+            let code = jsx_values::numbers(g, c, prop, e)?;
+            put(fields, prop, code);
+        }
         Kind::StructList => {
             let code = jsx_values::structs(g, c, prop, e)?;
             put(fields, prop, code);

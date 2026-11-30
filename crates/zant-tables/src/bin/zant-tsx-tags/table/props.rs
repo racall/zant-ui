@@ -203,6 +203,7 @@ pub(super) fn classify_vec(
     match item_name.as_str() {
         "Node" => Some(plain(Kind::Children)),
         "Str" => Some(plain(Kind::StringList)),
+        "f64" => Some(plain(Kind::NumberList)),
         _ => {
             let segments = type_segments(item)?;
             match index.resolve(module, &segments)? {

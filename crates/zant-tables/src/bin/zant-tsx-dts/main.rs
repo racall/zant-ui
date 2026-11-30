@@ -175,6 +175,7 @@ fn prop_type(out: &mut String, prop: &Prop, indent: &str) {
         Kind::OptionalNode => Some("JSX.Element | null"),
         Kind::Children => Some("JSX.Element | JSX.Element[]"),
         Kind::StringList => Some("string[]"),
+        Kind::NumberList => Some("number[]"),
         Kind::Image => Some("Image | null"),
         Kind::Shortcut => Some("string | null"),
         Kind::Enumeration | Kind::Flag | Kind::StructList | Kind::Struct => None,

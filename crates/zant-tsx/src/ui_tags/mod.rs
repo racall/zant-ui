@@ -11,7 +11,7 @@
 //! Tags whose builder the derive metadata does not describe are carried by
 //! `crates/zant-tables/src/bin/zant-tsx-tags/pending.rs`.
 //!
-//! 38 tags, 474 props, 854 spellings, 48 theme fields, 10 skipped.
+//! 40 tags, 504 props, 854 spellings, 48 theme fields, 10 skipped.
 
 mod alert;
 mod avatar;
@@ -23,6 +23,7 @@ mod column;
 mod dismiss_layer;
 mod divider;
 mod dropdown_menu;
+mod gauge;
 mod heading;
 mod hotkey_input;
 mod icon;
@@ -30,6 +31,7 @@ mod icon_button;
 mod icons;
 mod image;
 mod input;
+mod line_chart;
 mod link;
 mod markdown;
 mod message;
@@ -92,6 +94,8 @@ pub fn tags() -> Vec<Tag> {
         alert::tag(),
         avatar::tag(),
         progress::tag(),
+        line_chart::tag(),
+        gauge::tag(),
         dropdown_menu::tag(),
         segmented::tag(),
         modal::tag(),

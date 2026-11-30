@@ -45,6 +45,7 @@ export default function App() {
 | 警告 | [alert.md](alert.md) |
 | 头像 | [avatar.md](avatar.md) |
 | 进度条 | [progress.md](progress.md) |
+| 图表（`LineChart` / `Gauge`） | [charts.md](charts.md) |
 | PDF 阅读器（`PdfViewer`）/ 单页预览 | [pdf.md](pdf.md) |
 | 指针区域（`PointerArea`）/ 悬停样式 / 焦点范围 / 内存图片 | [pointer-area.md](pointer-area.md) |
 | 虚拟列表（`List`） | [list.md](list.md) |

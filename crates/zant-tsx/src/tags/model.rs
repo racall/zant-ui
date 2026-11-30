@@ -48,6 +48,8 @@ pub enum Kind {
     Children,
     /// `Vec<String>`-equivalent field: an array of strings.
     StringList,
+    /// `Vec<f64>` field: an array of numbers (a chart's values).
+    NumberList,
     /// `&[T]` field with T a struct: an array of object literals whose keys
     /// are `item_props` (emits the item type `item_type`).
     StructList,

@@ -40,7 +40,7 @@ fn the_table_order_lists_every_native_tag_once() {
     for name in TAG_ORDER {
         assert!(seen.insert(*name), "duplicate builder {name}");
     }
-    assert_eq!(TAG_ORDER.len(), 38);
+    assert_eq!(TAG_ORDER.len(), 40);
     assert_eq!(SKIPPED.len(), 10);
     for skipped in SKIPPED {
         assert!(

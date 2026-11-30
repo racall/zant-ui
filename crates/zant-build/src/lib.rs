@@ -18,6 +18,7 @@ pub mod config;
 mod entry;
 pub mod i18n;
 mod icons;
+pub mod theme;
 pub mod png;
 #[cfg(test)]
 mod tests;
@@ -164,6 +165,8 @@ pub struct BuildReport {
     pub icons_module: PathBuf,
     /// `app.config.json`, when the app has one.
     pub config_path: Option<PathBuf>,
+    /// `theme.json`, when the app has one.
+    pub theme_path: Option<PathBuf>,
     /// Parsed compiler configuration (kept for compatibility).
     pub config: Option<AppConfig>,
     /// `$OUT_DIR/app.d` (Makefile-style dep file: sources and assets).
@@ -268,6 +271,7 @@ pub fn tsx_app_in(app_root: &Path, out_dir: &Path) -> Result<BuildReport, Error>
         icons,
         icons_module,
         config_path: config_path.is_file().then_some(config_path),
+        theme_path: Some(app_root.join("theme.json")).filter(|path| path.is_file()),
         config,
         dep_file,
         spec_module,
@@ -467,8 +471,8 @@ pub fn cargo_directives(report: &BuildReport, app_root: &Path) -> Vec<String> {
             out.push(format!("cargo:rerun-if-changed={}", path.display()));
         }
     }
-    if let Some(config) = &report.config_path {
-        out.push(format!("cargo:rerun-if-changed={}", config.display()));
+    for path in report.config_path.iter().chain(report.theme_path.iter()) {
+        out.push(format!("cargo:rerun-if-changed={}", path.display()));
     }
     let mut seen = std::collections::HashSet::new();
     for path in report

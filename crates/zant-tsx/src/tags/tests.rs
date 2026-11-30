@@ -123,15 +123,15 @@ fn enum_spellings_are_ordered_and_deduplicated() {
 
 // ── generated table (`crates/zant-tsx/src/ui_tags/`) ─────────────────
 
-/// The pinned size of the table: 38 tags / 474 props / 854 spellings / 48
+/// The pinned size of the table: 40 tags / 504 props / 854 spellings / 48
 /// theme fields / 10 skipped. Whoever moves a composite / markdown / pdf
 /// builder out of the generator's `pending.rs` (or adds a tag) also
 /// updates these counts.
 #[test]
 fn the_generated_table_has_the_pinned_counts() {
     let tags = native_all();
-    assert_eq!(38, tags.len());
-    assert_eq!(474, tags.iter().map(|tag| tag.props.len()).sum::<usize>());
+    assert_eq!(40, tags.len());
+    assert_eq!(504, tags.iter().map(|tag| tag.props.len()).sum::<usize>());
     assert_eq!(
         854,
         tags.iter()
@@ -180,6 +180,8 @@ fn the_generated_table_keeps_the_ui_declaration_order() {
             "Alert",
             "Avatar",
             "Progress",
+            "LineChart",
+            "Gauge",
             "DropdownMenu",
             "Segmented",
             "Modal",
@@ -221,6 +223,7 @@ const UNTAGGED_BUILDERS: &[&str] = &["pointer_area", "vector"];
 fn rust_builder_names() -> Vec<String> {
     const SOURCES: &[&str] = &[
         include_str!("../../../zant/src/ui/builders/mod.rs"),
+        include_str!("../../../zant/src/ui/builders/charts.rs"),
         include_str!("../../../zant/src/ui/builders/choice.rs"),
         include_str!("../../../zant/src/ui/builders/containers.rs"),
         include_str!("../../../zant/src/ui/builders/feedback.rs"),

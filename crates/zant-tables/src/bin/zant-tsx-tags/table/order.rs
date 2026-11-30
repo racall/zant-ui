@@ -34,6 +34,8 @@ pub(super) const TAG_ORDER: &[&str] = &[
     "alert",
     "avatar",
     "progress",
+    "line_chart",
+    "gauge",
     "dropdown_menu",
     "segmented",
     "modal",

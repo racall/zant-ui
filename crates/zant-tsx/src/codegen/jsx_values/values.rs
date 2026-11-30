@@ -144,6 +144,31 @@ pub fn strings(
     Ok(format!("vec![{}]", codes.join(", ")))
 }
 
+/// A number-list field (`Vec<f64>`): an array literal, or any `number[]`
+/// expression (a native module's series).
+pub fn numbers(
+    g: &mut Generator<'_>,
+    c: &mut scope::Context,
+    prop: &Prop,
+    e: &ast::Expr,
+) -> Result<String> {
+    let literal = matches!(&e.data, ast::ExprData::Array(items)
+        if !items.iter().any(|item| matches!(item.data, ast::ExprData::Spread(_))));
+    if !literal {
+        let expected = model::array(g, Type::F64)?;
+        let code = expr::emit(g, c, e, Some(expected), false)?.code;
+        return Ok(format!("({code}).as_slice().to_vec()"));
+    }
+    let mut codes: Vec<String> = Vec::new();
+    for item in array(g, prop, e)? {
+        codes.push(expr::emit(g, c, &item, Some(Type::F64), false)?.code);
+    }
+    if codes.is_empty() {
+        return Ok("Vec::<f64>::new()".to_owned());
+    }
+    Ok(format!("vec![{}]", codes.join(", ")))
+}
+
 /// Typed item arrays also work when empty, without depending on peer typing.
 pub fn structs(
     g: &mut Generator<'_>,

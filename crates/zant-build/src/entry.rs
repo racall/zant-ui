@@ -88,7 +88,18 @@ pub(crate) fn write(
         }
         None => "None".to_owned(),
     };
-    let config = "zant::tsx::app::Config { title: app_config::title.to_string(), window: app_config::window, bundle_id: app_config::bundle_id.to_string(), single_instance: app_config::single_instance, remember: app_config::remember, watch_clipboard: WATCH_CLIPBOARD, i18n: I18N }".replace("WATCH_CLIPBOARD", if watch_clipboard { "true" } else { "false" }).replace("I18N", &i18n);
+    // `theme.json`: the app's design tokens
+    let theme = match crate::theme::load(root)? {
+        Some(theme) => {
+            app.push_str(&format!(
+                "#[allow(clippy::all)]\npub mod zant_theme {{\n{}\n}}\n",
+                crate::theme::source(&theme)
+            ));
+            "crate::zant_theme::THEME"
+        }
+        None => "zant::tsx::app::AppTheme::default()",
+    };
+    let config = "zant::tsx::app::Config { title: app_config::title.to_string(), window: app_config::window, bundle_id: app_config::bundle_id.to_string(), single_instance: app_config::single_instance, remember: app_config::remember, watch_clipboard: WATCH_CLIPBOARD, i18n: I18N, theme: THEME }".replace("WATCH_CLIPBOARD", if watch_clipboard { "true" } else { "false" }).replace("I18N", &i18n).replace("THEME", theme);
     // `cli.command`: the app's `native/cli.rs` sees the command line first,
     // before the single-instance check and the GUI
     let cli = if cfg.cli_command.is_some() {
