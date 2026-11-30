@@ -155,7 +155,9 @@ impl App {
         panel_with(|window| window.toggle());
     }
     fn _on_click3(&mut self) {
-        panel_with(|window| window.place(zant::desktop::Place::TrayCorner, 12.0f32));
+        panel_with(|window| {
+            window.place(zant::desktop::Place::TrayCorner, 12.0f32, 0.0)
+        });
         panel_with(|window| window.activate());
         panel_with(|window| window.focus(zant::Str::from("count").as_str()));
     }

@@ -68,7 +68,7 @@ export default function App() {
   （托盘应用在后台启动，见下文“开机启动”）。
 - `is_minimized()`：最小化到程序坞 / 任务栏（仍算打开着，和隐藏不同）。
 - TSX 里用 `createWindow(Component, options)` 声明窗口，返回带 `show/hide/toggle/activate/visible/active/
-  minimized/fullscreen/place/focus/setTitle/setSize/setMinSize/setMaxSize/setAlwaysOnTop/setFullscreen` 的句柄；
+  minimized/fullscreen/place/resize/focus/setTitle/setSize/setMinSize/setMaxSize/setAlwaysOnTop/setFullscreen` 的句柄（`place(where, margin?, stack?)` 的 `stack` 在角落叠放浮窗；`resize(w, h, anchor)` 保持某个角不动地改尺寸）；
   窗口还没打开时设置的标题、尺寸、置顶会在打开时生效。
 
 ## 托盘 / 状态栏

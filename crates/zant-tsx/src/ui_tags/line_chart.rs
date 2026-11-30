@@ -20,6 +20,7 @@ pub(super) fn tag() -> Tag {
         Prop { name: "glow", field: "glow", kind: Kind::Number, ..Default::default() },
         Prop { name: "invert", field: "invert", kind: Kind::Boolean, ..Default::default() },
         Prop { name: "dot", field: "dot", kind: Kind::Boolean, ..Default::default() },
+        Prop { name: "dotGlow", field: "dot_glow", kind: Kind::Number, ..Default::default() },
         Prop { name: "gridColumns", field: "grid_columns", kind: Kind::Number, ..Default::default() },
         Prop { name: "gridRows", field: "grid_rows", kind: Kind::Number, ..Default::default() },
         Prop { name: "gridColor", field: "grid_color", kind: Kind::Color, ..Default::default() },

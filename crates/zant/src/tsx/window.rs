@@ -215,10 +215,24 @@ impl<C: Component> Window<C> {
         self.handle().is_some_and(|window| window.is_minimized())
     }
 
-    /// Moves it to a spot of the screen under the pointer.
-    pub fn place(&self, place: desktop::Place, margin: f32) {
+    /// Moves it to a spot of the screen under the pointer; `stack` points
+    /// more are kept free next to the corner's top / bottom edge.
+    pub fn place(&self, place: desktop::Place, margin: f32, stack: f32) {
         if let Some(window) = self.window() {
-            window.place(place, margin);
+            window.place_stacked(place, margin, stack);
+        }
+    }
+
+    /// `resize(width, height, anchor)`: the content size in points, the
+    /// `anchor` corner staying where it is.
+    pub fn resize(&self, width: f64, height: f64, anchor: desktop::Place) {
+        {
+            let mut options = self.options.borrow_mut();
+            options.window.width = width as f32;
+            options.window.height = height as f32;
+        }
+        if let Some(window) = self.handle() {
+            window.resize_anchored(width as f32, height as f32, anchor);
         }
     }
 

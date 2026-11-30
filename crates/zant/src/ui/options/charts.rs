@@ -36,6 +36,8 @@ pub struct LineChartOptions {
     pub invert: bool,
     /// A dot on the newest value.
     pub dot: bool,
+    /// A soft glow around that dot only (its radius in px; 0: `glow`'s).
+    pub dot_glow: f32,
     /// A dot grid behind the line: columns × rows cells (0: none).
     pub grid_columns: f32,
     pub grid_rows: f32,
@@ -60,6 +62,7 @@ impl Default for LineChartOptions {
             glow: 0.0,
             invert: false,
             dot: false,
+            dot_glow: 0.0,
             grid_columns: 0.0,
             grid_rows: 0.0,
             grid_color: None,

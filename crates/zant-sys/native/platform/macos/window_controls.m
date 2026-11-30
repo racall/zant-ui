@@ -80,6 +80,34 @@ void zant_window_set_size(ZantWindow *window, float width, float height) {
     [win setFrame:[win frameRectForContentRect:content] display:YES animate:NO];
 }
 
+void zant_window_resize_anchored(ZantWindow *window, float width, float height, int anchor) {
+    if (!window || !window->window || width <= 0 || height <= 0) return;
+    NSWindow *win = window->window;
+    if (win.styleMask & NSWindowStyleMaskFullScreen) return;
+    const NSSize min = win.contentMinSize;
+    const NSSize max = win.contentMaxSize;
+    width = (float)fmax(width, min.width);
+    height = (float)fmax(height, min.height);
+    if (max.width > 0) width = (float)fmin(width, max.width);
+    if (max.height > 0) height = (float)fmin(height, max.height);
+    /* the menu bar's status items are at the top right */
+    if (anchor == ZANT_PLACE_TRAY_CORNER || anchor == ZANT_PLACE_POINTER) anchor = ZANT_PLACE_TOP_RIGHT;
+    const NSRect old = [win contentRectForFrameRect:win.frame];
+    NSRect next = old;
+    next.size = NSMakeSize(width, height);
+    /* AppKit's origin is the bottom-left */
+    const bool right = anchor == ZANT_PLACE_TOP_RIGHT || anchor == ZANT_PLACE_BOTTOM_RIGHT;
+    const bool left = anchor == ZANT_PLACE_TOP_LEFT || anchor == ZANT_PLACE_BOTTOM_LEFT;
+    const bool top = anchor == ZANT_PLACE_TOP_LEFT || anchor == ZANT_PLACE_TOP_RIGHT;
+    const bool bottom = anchor == ZANT_PLACE_BOTTOM_LEFT || anchor == ZANT_PLACE_BOTTOM_RIGHT;
+    if (right) next.origin.x = NSMaxX(old) - width;
+    else if (!left) next.origin.x = NSMidX(old) - width * 0.5;
+    if (top) next.origin.y = NSMaxY(old) - height;
+    else if (!bottom) next.origin.y = NSMidY(old) - height * 0.5;
+    next.origin = NSMakePoint(round(next.origin.x), round(next.origin.y));
+    [win setFrame:[win frameRectForContentRect:next] display:YES animate:NO];
+}
+
 void zant_window_set_min_size(ZantWindow *window, float width, float height) {
     if (!window || !window->window) return;
     window->window.contentMinSize = NSMakeSize(fmax(width, 0), fmax(height, 0));

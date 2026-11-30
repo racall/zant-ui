@@ -359,6 +359,13 @@ impl Window {
         unsafe { ffi::zant_window_set_size(self.handle, width, height) }
     }
 
+    /// Resizes the content area (points) keeping the `anchor` corner (or
+    /// the middle, `Place::Center`) where it is, in one move.
+    pub fn resize_anchored(&self, width: f32, height: f32, anchor: Place) {
+        // SAFETY: live window handle.
+        unsafe { ffi::zant_window_resize_anchored(self.handle, width, height, anchor as i32) }
+    }
+
     pub fn set_min_size(&self, width: f32, height: f32) {
         // SAFETY: live window handle.
         unsafe { ffi::zant_window_set_min_size(self.handle, width, height) }
@@ -418,8 +425,14 @@ impl Window {
     }
 
     pub fn place(&self, place: Place, margin: f32) {
+        self.place_stacked(place, margin, 0.0);
+    }
+
+    /// `place` keeping `stack` more points free next to the corner's top /
+    /// bottom edge (popups stacked in one corner).
+    pub fn place_stacked(&self, place: Place, margin: f32, stack: f32) {
         // SAFETY: live window handle.
-        unsafe { ffi::zant_window_place(self.handle, place as i32, margin) }
+        unsafe { ffi::zant_window_place(self.handle, place as i32, margin, stack.max(0.0)) }
     }
 
     /// Overlay windows: cover screen `index` (of `capture::screens()`), show

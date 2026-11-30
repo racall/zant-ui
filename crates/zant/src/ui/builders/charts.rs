@@ -169,6 +169,12 @@ pub(crate) fn line_commands(options: &LineChartOptions, color: u32, grid: u32) -
     }
     let line = options.line_width.max(0.5);
     let marker = if options.dot { line + 1.5 } else { 0.0 };
+    // the dot's halo
+    let halo = match (options.dot, options.dot_glow > 0.0) {
+        (false, _) => 0.0,
+        (true, true) => options.dot_glow,
+        (true, false) => options.glow,
+    };
     let min = options.min;
     let max = options
         .max
@@ -176,7 +182,8 @@ pub(crate) fn line_commands(options: &LineChartOptions, color: u32, grid: u32) -
         .max(min + f32::EPSILON);
     // the line stays inside the box: half its width (or the dot) from the edges
     let pad = (line / 2.0).max(marker);
-    let right = width - marker.max(line / 2.0);
+    // the newest point (and its halo) stays inside the right edge
+    let right = width - (marker + halo).max(line / 2.0);
     let usable = (height - pad - line / 2.0).max(1.0);
     let slots = (options.length.round().max(0.0) as usize).max(n);
     let step = if slots > 1 {
@@ -256,8 +263,8 @@ pub(crate) fn line_commands(options: &LineChartOptions, color: u32, grid: u32) -
     }
     if options.dot {
         let [x, y] = points[n - 1];
-        if options.glow > 0.0 {
-            commands.push(dot(x, y, marker + options.glow, fade(color, 0.2)));
+        if halo > 0.0 {
+            commands.push(dot(x, y, marker + halo, fade(color, 0.2)));
         }
         commands.push(dot(x, y, marker, color));
     }
@@ -329,6 +336,36 @@ mod tests {
         // 0 at the bottom, the maximum at the top (inside half the line width)
         assert!((path.points[0][1] - 19.25).abs() < 1e-3);
         assert!((path.points[1][1] - 0.75).abs() < 1e-3);
+    }
+
+    #[test]
+    fn the_dot_halo_stays_inside_the_right_edge() {
+        let options = LineChartOptions {
+            values: vec![0.0, 5.0],
+            width: 100.0,
+            height: 20.0,
+            smooth: false,
+            area: false,
+            dot: true,
+            dot_glow: 3.0,
+            max: Some(10.0),
+            ..Default::default()
+        };
+        let commands = line_commands(&options, 0xff00_ffff, 0);
+        let halo = commands
+            .iter()
+            .find_map(|c| match c {
+                Command::Rect(r) if r.color >> 24 < 0xff => Some(*r),
+                _ => None,
+            })
+            .expect("halo");
+        assert!(halo.x + halo.width <= 100.0 + 1e-3, "{halo:?}");
+        // the line itself has no glow
+        let strokes = commands
+            .iter()
+            .filter(|c| matches!(c, Command::Path(p) if p.stroke_width > 0.0))
+            .count();
+        assert_eq!(strokes, 1);
     }
 
     #[test]

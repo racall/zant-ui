@@ -422,7 +422,7 @@ void zant_window_activate(ZantWindow *window) {
     zant_request_view_redraw(window->view);
 }
 
-void zant_window_place(ZantWindow *window, int place, float margin) {
+void zant_window_place(ZantWindow *window, int place, float margin, float stack) {
     if (!window || !window->window) return;
     NSPoint mouse = [NSEvent mouseLocation];
     NSScreen *screen = [NSScreen mainScreen];
@@ -452,8 +452,9 @@ void zant_window_place(ZantWindow *window, int place, float margin) {
     CGFloat y = NSMidY(area) - size.height * 0.5;
     if (place == ZANT_PLACE_TOP_LEFT || place == ZANT_PLACE_BOTTOM_LEFT) x = NSMinX(area) + margin;
     if (place == ZANT_PLACE_TOP_RIGHT || place == ZANT_PLACE_BOTTOM_RIGHT) x = NSMaxX(area) - size.width - margin;
-    if (place == ZANT_PLACE_TOP_LEFT || place == ZANT_PLACE_TOP_RIGHT) y = NSMaxY(area) - size.height - margin;
-    if (place == ZANT_PLACE_BOTTOM_LEFT || place == ZANT_PLACE_BOTTOM_RIGHT) y = NSMinY(area) + margin;
+    /* Cocoa's y grows upwards: a stack below the top edge is a smaller y */
+    if (place == ZANT_PLACE_TOP_LEFT || place == ZANT_PLACE_TOP_RIGHT) y = NSMaxY(area) - size.height - margin - stack;
+    if (place == ZANT_PLACE_BOTTOM_LEFT || place == ZANT_PLACE_BOTTOM_RIGHT) y = NSMinY(area) + margin + stack;
     [window->window setFrameOrigin:NSMakePoint(round(x), round(y))];
 }
 

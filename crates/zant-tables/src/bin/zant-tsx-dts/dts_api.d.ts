@@ -96,7 +96,13 @@
     /** Shown and has the keyboard. */
     active(): boolean;
     minimized(): boolean;
-    place(where: WindowPlace, margin?: number): void;
+    /** Moves it to a spot of the work area, `margin` points from the edges;
+     * in a corner, `stack` more points stay free next to its top / bottom
+     * edge (a second popup placed under / above a first one). */
+    place(where: WindowPlace, margin?: number, stack?: number): void;
+    /** Resizes the content area keeping the `anchor` corner where it is
+     * ("trayCorner": the tray's corner; "center": the middle), in one move. */
+    resize(width: number, height: number, anchor: WindowPlace): void;
     focus(key: string): void;
     /** The system title (title bar, Dock / taskbar), e.g. the open file's name. */
     setTitle(title: string): void;

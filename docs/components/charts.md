@@ -27,6 +27,7 @@
 | `glow` | 0；>0 时线和末端点外有该半径的柔光 |
 | `invert` | 从顶部向下生长（镜像的第二组数据，如上传在下载下方） |
 | `dot` | 最新值处画点 |
+| `dotGlow` | 0；>0 时只给最新值的点加该半径的柔光（与整条线的 `glow` 分开；0 时沿用 `glow`） |
 | `gridColumns`、`gridRows`、`gridColor` | 背景点阵网格（0：无），颜色默认 `colorBorder` |
 
 ## Gauge

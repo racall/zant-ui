@@ -30,9 +30,10 @@ fn a_window_becomes_a_thread_local_handle_and_a_window_component() {
     contains(&source, "fn on_close_request(&mut self) -> bool");
     // call sites go through the accessor
     contains(&source, "panel_with(|window| window.toggle())");
+    // the formatter wraps the call: its pieces
     contains(
         &source,
-        "panel_with(|window| window.place(zant::desktop::Place::TrayCorner, 12.0f32))",
+        "window.place(zant::desktop::Place::TrayCorner, 12.0f32, 0.0)",
     );
     contains(&source, "panel_with(|window| window.activate())");
     contains(&source, "window.focus(zant::Str::from(\"count\").as_str())");
@@ -75,7 +76,7 @@ fn window_diagnostics() {
             format!(
                 "{panel}const w = createWindow(Panel, {{}});\nexport default function App() {{\n  return <Button onClick={{() => w.~close()}}/>;\n}}\n"
             ),
-            "a window has show, hide, activate, toggle, visible, active, minimized, fullscreen, place, focus, setTitle",
+            "a window has show, hide, activate, toggle, visible, active, minimized, fullscreen, place, resize, focus, setTitle",
         ),
     ];
     for (marked, message) in cases {

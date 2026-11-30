@@ -223,8 +223,10 @@ int zant_window_is_minimized(ZantWindow *window);
 /* Shows the window, brings it to the front and gives it keyboard focus
    (activating the app, except for ZANT_WINDOW_PANEL on macOS). */
 void zant_window_activate(ZantWindow *window);
-/* Moves the window to a ZANT_PLACE_* spot, `margin` points from the edges. */
-void zant_window_place(ZantWindow *window, int place, float margin);
+/* Moves the window to a ZANT_PLACE_* spot, `margin` points from the edges;
+   in a corner, `stack` more points are kept free next to the top / bottom
+   edge it sits at (popups stacked in one corner). */
+void zant_window_place(ZantWindow *window, int place, float margin, float stack);
 
 /* ---- window properties after creation ----
    Sizes are of the content area in logical units (macOS points; Windows
@@ -234,6 +236,10 @@ void zant_window_set_title(ZantWindow *window, const char *title);
 /* Resizes the content area; the top-left corner stays put. Clamped to the
    minimum / maximum size. */
 void zant_window_set_size(ZantWindow *window, float width, float height);
+/* Resizes the content area keeping the ZANT_PLACE_* corner `anchor` where
+   it is (ZANT_PLACE_TRAY_CORNER: the corner the tray is at; CENTER: the
+   middle), in one move. Clamped like zant_window_set_size. */
+void zant_window_resize_anchored(ZantWindow *window, float width, float height, int anchor);
 /* The smallest / largest content size the user can resize to. A maximum of 0
    in a dimension leaves it unlimited. */
 void zant_window_set_min_size(ZantWindow *window, float width, float height);

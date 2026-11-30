@@ -207,8 +207,25 @@ impl Window {
     /// Moves the window to a spot of the work area of the screen under the
     /// pointer, `margin` points from its edges.
     pub fn place(&self, place: Place, margin: f32) {
+        self.place_stacked(place, margin, 0.0);
+    }
+
+    /// [`place`](Self::place) keeping `stack` more points free next to the
+    /// corner's top / bottom edge: popups stacked in one corner (a second
+    /// one placed with the first one's height plus a gap).
+    pub fn place_stacked(&self, place: Place, margin: f32, stack: f32) {
         if let Some(native) = self.native() {
-            native.place(place, margin);
+            native.place_stacked(place, margin, stack);
+        }
+    }
+
+    /// Resizes the content area to `width` × `height` points (clamped to the
+    /// minimum / maximum size) keeping the `anchor` corner where it is
+    /// (`Place::TrayCorner`: the corner the tray is at; `Place::Center`: the
+    /// middle), in one move: a panel in a screen corner grows away from it.
+    pub fn resize_anchored(&self, width: f32, height: f32, anchor: Place) {
+        if let Some(native) = self.native() {
+            native.resize_anchored(width, height, anchor);
         }
     }
 

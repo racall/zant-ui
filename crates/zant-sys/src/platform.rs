@@ -233,13 +233,26 @@ unsafe extern "C" {
     pub fn zant_window_activate(window: *mut ZantWindow);
 }
 unsafe extern "C" {
-    pub fn zant_window_place(window: *mut ZantWindow, place: ::std::os::raw::c_int, margin: f32);
+    pub fn zant_window_place(
+        window: *mut ZantWindow,
+        place: ::std::os::raw::c_int,
+        margin: f32,
+        stack: f32,
+    );
 }
 unsafe extern "C" {
     pub fn zant_window_set_title(window: *mut ZantWindow, title: *const ::std::os::raw::c_char);
 }
 unsafe extern "C" {
     pub fn zant_window_set_size(window: *mut ZantWindow, width: f32, height: f32);
+}
+unsafe extern "C" {
+    pub fn zant_window_resize_anchored(
+        window: *mut ZantWindow,
+        width: f32,
+        height: f32,
+        anchor: ::std::os::raw::c_int,
+    );
 }
 unsafe extern "C" {
     pub fn zant_window_set_min_size(window: *mut ZantWindow, width: f32, height: f32);

@@ -53,7 +53,7 @@ pub(super) fn find(_g: &Generator<'_>, c: &scope::Context, e: &ast::Expr) -> Opt
 }
 
 /// `panel.show()`, `hide`, `activate`, `toggle`, `visible`, `active`,
-/// `minimized`, `fullscreen`, `place`, `focus`, `setTitle`, `setSize`,
+/// `minimized`, `fullscreen`, `place`, `resize`, `focus`, `setTitle`, `setSize`,
 /// `setMinSize`, `setMaxSize`, `setAlwaysOnTop`, `setFullscreen`.
 pub fn try_call(
     g: &mut Generator<'_>,
@@ -94,17 +94,41 @@ pub fn try_call(
         )));
     }
     if method == "place" {
-        if call.args.is_empty() || call.args.len() > 2 {
-            return fail(g, loc, "place(where, margin?)");
+        if call.args.is_empty() || call.args.len() > 3 {
+            return fail(g, loc, "place(where, margin?, stack?)");
         }
         let place = place_literal(g, &call.args[0])?;
-        let margin = match call.args.get(1) {
-            Some(margin) => expr::emit(g, c, margin, Some(Type::F32), false)?.code,
-            None => "0.0".to_owned(),
-        };
+        let mut numbers = Vec::new();
+        for arg in call.args.iter().skip(1) {
+            numbers.push(expr::emit(g, c, arg, Some(Type::F32), false)?.code);
+        }
+        let margin = numbers.first().cloned().unwrap_or_else(|| "0.0".to_owned());
+        let stack = numbers.get(1).cloned().unwrap_or_else(|| "0.0".to_owned());
         return Ok(Some(Value::new(
             Type::Void,
-            format!("{begin}|window| window.place({place}, {margin}))"),
+            format!("{begin}|window| window.place({place}, {margin}, {stack}))"),
+        )));
+    }
+    if method == "resize" {
+        if call.args.len() != 3 {
+            return fail(
+                g,
+                loc,
+                "resize(width, height, anchor) takes two numbers and a place",
+            );
+        }
+        let mut sizes = Vec::new();
+        for arg in &call.args[..2] {
+            let value = expr::emit(g, c, arg, Some(Type::F64), false)?;
+            sizes.push(types::coerce(g, value, Type::F64, arg.loc)?.code);
+        }
+        let anchor = place_literal(g, &call.args[2])?;
+        return Ok(Some(Value::new(
+            Type::Void,
+            format!(
+                "{begin}|window| window.resize({}, {}, {anchor}))",
+                sizes[0], sizes[1]
+            ),
         )));
     }
     if method == "focus" {
@@ -169,7 +193,7 @@ pub fn try_call(
     fail(
         g,
         member.name.loc,
-        "a window has show, hide, activate, toggle, visible, active, minimized, fullscreen, place, focus, \
+        "a window has show, hide, activate, toggle, visible, active, minimized, fullscreen, place, resize, focus, \
          setTitle, setSize, setMinSize, setMaxSize, setAlwaysOnTop and setFullscreen",
     )
 }

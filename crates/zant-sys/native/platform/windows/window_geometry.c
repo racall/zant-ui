@@ -314,7 +314,43 @@ void zant_window_activate(ZantWindow *window) {
     zant_request(window);
 }
 
-void zant_window_place(ZantWindow *window, int place, float margin) {
+/* The corner the taskbar's notification area is at, on `mi`'s screen. */
+static int zant_tray_corner(const MONITORINFO *mi) {
+    if (mi->rcWork.top > mi->rcMonitor.top) return ZANT_PLACE_TOP_RIGHT;
+    if (mi->rcWork.left > mi->rcMonitor.left) return ZANT_PLACE_BOTTOM_LEFT;
+    return ZANT_PLACE_BOTTOM_RIGHT;
+}
+
+void zant_window_resize_anchored(ZantWindow *window, float width, float height, int anchor) {
+    if (!window || !window->hwnd || window->fullscreen || width <= 0 || height <= 0) return;
+    if (width < window->min_width) width = window->min_width;
+    if (height < window->min_height) height = window->min_height;
+    if (window->max_width > 0 && width > window->max_width) width = window->max_width;
+    if (window->max_height > 0 && height > window->max_height) height = window->max_height;
+    if (IsZoomed(window->hwnd)) ShowWindow(window->hwnd, SW_RESTORE);
+    RECT wr;
+    if (!GetWindowRect(window->hwnd, &wr)) return;
+    if (anchor == ZANT_PLACE_TRAY_CORNER || anchor == ZANT_PLACE_POINTER) {
+        MONITORINFO mi = {sizeof(mi)};
+        HMONITOR monitor = MonitorFromWindow(window->hwnd, MONITOR_DEFAULTTONEAREST);
+        anchor = GetMonitorInfoW(monitor, &mi) ? zant_tray_corner(&mi) : ZANT_PLACE_BOTTOM_RIGHT;
+    }
+    int outer_w = 0, outer_h = 0;
+    zant_outer_size(window, width, height, &outer_w, &outer_h);
+    int x = wr.left, y = wr.top;
+    const bool right = anchor == ZANT_PLACE_TOP_RIGHT || anchor == ZANT_PLACE_BOTTOM_RIGHT;
+    const bool left = anchor == ZANT_PLACE_TOP_LEFT || anchor == ZANT_PLACE_BOTTOM_LEFT;
+    const bool top = anchor == ZANT_PLACE_TOP_LEFT || anchor == ZANT_PLACE_TOP_RIGHT;
+    const bool bottom = anchor == ZANT_PLACE_BOTTOM_LEFT || anchor == ZANT_PLACE_BOTTOM_RIGHT;
+    if (right) x = wr.right - outer_w;
+    else if (!left) x = (wr.left + wr.right - outer_w) / 2;
+    if (bottom) y = wr.bottom - outer_h;
+    else if (!top) y = (wr.top + wr.bottom - outer_h) / 2;
+    /* one move: no frame with the new size at the old place */
+    SetWindowPos(window->hwnd, NULL, x, y, outer_w, outer_h, SWP_NOZORDER | SWP_NOACTIVATE);
+}
+
+void zant_window_place(ZantWindow *window, int place, float margin, float stack) {
     if (!window || !window->hwnd) return;
     POINT cursor;
     GetCursorPos(&cursor);
@@ -337,12 +373,8 @@ void zant_window_place(ZantWindow *window, int place, float margin) {
         SetWindowPos(window->hwnd, NULL, x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
         return;
     }
-    if (place == ZANT_PLACE_TRAY_CORNER) {
-        /* the notification area sits at the end of the taskbar */
-        if (area.top > mi.rcMonitor.top) place = ZANT_PLACE_TOP_RIGHT;
-        else if (area.left > mi.rcMonitor.left) place = ZANT_PLACE_BOTTOM_LEFT;
-        else place = ZANT_PLACE_BOTTOM_RIGHT;
-    }
+    /* the notification area sits at the end of the taskbar */
+    if (place == ZANT_PLACE_TRAY_CORNER) place = zant_tray_corner(&mi);
     RECT wr;
     GetWindowRect(window->hwnd, &wr);
     const int width = wr.right - wr.left, height = wr.bottom - wr.top;
@@ -351,8 +383,9 @@ void zant_window_place(ZantWindow *window, int place, float margin) {
     int y = area.top + ((area.bottom - area.top) - height) / 2;
     if (place == ZANT_PLACE_TOP_LEFT || place == ZANT_PLACE_BOTTOM_LEFT) x = area.left + m;
     if (place == ZANT_PLACE_TOP_RIGHT || place == ZANT_PLACE_BOTTOM_RIGHT) x = area.right - width - m;
-    if (place == ZANT_PLACE_TOP_LEFT || place == ZANT_PLACE_TOP_RIGHT) y = area.top + m;
-    if (place == ZANT_PLACE_BOTTOM_LEFT || place == ZANT_PLACE_BOTTOM_RIGHT) y = area.bottom - height - m;
+    const int s = (int)lroundf(stack * window->scale);
+    if (place == ZANT_PLACE_TOP_LEFT || place == ZANT_PLACE_TOP_RIGHT) y = area.top + m + s;
+    if (place == ZANT_PLACE_BOTTOM_LEFT || place == ZANT_PLACE_BOTTOM_RIGHT) y = area.bottom - height - m - s;
     SetWindowPos(window->hwnd, NULL, x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
 }
 
