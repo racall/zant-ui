@@ -6,6 +6,5 @@
 505 crates/zant-cli/src/main.rs
 649 crates/zant-examples/src/bin/zant_bench/bench_app.rs
 576 crates/zant-examples/src/gallery_app/gallery.rs
-622 crates/zant-examples/src/stream_app.rs
 599 crates/zant-sys/build.rs
 531 crates/zant-sys/prebuilt.rs

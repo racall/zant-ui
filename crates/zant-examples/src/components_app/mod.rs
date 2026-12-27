@@ -25,6 +25,7 @@ use zant::core::events::KeyEvent;
 use zant::core::keys;
 use zant::core::node::Icon;
 use zant::platform::platform::{self, WindowOptions};
+use zant::runtime::debug::DiagnosticOutput;
 use zant::theme::{Theme, apple_dark, apple_light};
 use zant::ui::{self, ListState, RunOptions};
 
@@ -58,6 +59,7 @@ pub struct ComponentsApp {
     pub(crate) autoplay: bool,
     /// `ZANT_AUTOPLAY=quiet`: no `[event]` lines.
     pub(crate) quiet: bool,
+    output: DiagnosticOutput,
     pub(crate) autoplay_step: usize,
     pub(crate) autoplay_at_ms: i64,
     /// Pointer area demo: knob position (0..1) and the drag start.
@@ -91,6 +93,7 @@ impl ComponentsApp {
             message_until_ms: 0,
             autoplay,
             quiet,
+            output: DiagnosticOutput::default(),
             autoplay_step: 0,
             autoplay_at_ms: 0,
             knob: 0.3,
@@ -164,7 +167,7 @@ impl ComponentsApp {
         }
         self.last_event = message.clone();
         if !self.quiet {
-            eprintln!("[event] {message}");
+            self.output.log(format!("[event] {message}"));
         }
     }
 

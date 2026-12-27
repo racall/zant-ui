@@ -9,8 +9,10 @@
 //! `runtime/layout_file.rs` off the UI thread).
 #![forbid(unsafe_code)]
 
+mod output;
 use crate::core::tree::Tree;
 use crate::platform::platform;
+pub use output::DiagnosticOutput;
 
 /// Phases timed inside one frame.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -38,6 +40,7 @@ impl Phase {
 pub struct FrameStats {
     /// "" for the main window ("[frames]"), ":2", ":3"… for windows opened later.
     pub label: &'static str,
+    output: DiagnosticOutput,
     window_start: i64,
     last_end: i64,
     frames: u32,
@@ -138,7 +141,7 @@ impl FrameStats {
             // `other`: the untimed rest of the frame (animation tick, view
             // state, commands, focus scopes, the layout file)
             let timed: i64 = self.cur_phase_us.iter().sum();
-            eprintln!(
+            self.output.log(format!(
                 "[slow-frame{}] ms={:.2} rebuild={:.2} layout={:.2} paint={:.2} other={:.2} rebuilds={} layouts={} text_layouts={} text_ms={:.2} md_ms={:.2}/{:.2}/{:.2}",
                 self.label,
                 Self::ms(end - start),
@@ -153,7 +156,7 @@ impl FrameStats {
                 Self::ms(remend_us),
                 Self::ms(split_us),
                 Self::ms(parse_us),
-            );
+            ));
         }
         self.cur_phase_us = [0; 3];
         self.cur_rebuilds = 0;
@@ -163,7 +166,7 @@ impl FrameStats {
             return;
         }
         let fps = f64::from(self.frames) * 1_000_000.0 / elapsed as f64;
-        eprintln!(
+        self.output.log(format!(
             "[frames{}] fps={:.1} max_frame_ms={:.2} (rebuild={:.2} layout={:.2} paint={:.2}) max_gap_ms={:.2} resize_frames={} max_resize_latency_ms={:.2} size={:.0}x{:.0} resize_events={} pointer_events={} max_pointer_ms={:.2}",
             self.label,
             fps,
@@ -179,10 +182,11 @@ impl FrameStats {
             self.resize_events,
             self.pointer_events,
             Self::ms(self.max_pointer_us),
-        );
+        ));
         let label = self.label;
         let pending_resize = self.pending_resize;
         *self = FrameStats {
+            output: std::mem::take(&mut self.output),
             label,
             last_end: end,
             pending_resize,

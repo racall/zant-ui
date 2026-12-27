@@ -21,8 +21,11 @@
 
 use std::cell::RefCell;
 use std::rc::Rc;
-use std::sync::{Arc, Mutex, MutexGuard};
-use std::time::Duration;
+use std::sync::{Arc, Mutex};
+mod source;
+pub use source::{Shared, SharedInner, append_delta, finish, handle_sse_line};
+use source::{Source, lock, read_file, read_sse, replay_sse, simulate};
+use zant::runtime::debug::DiagnosticOutput;
 
 use zant::Str;
 use zant::flex;
@@ -99,23 +102,6 @@ pub const HISTORY_SAMPLES: [&str; 4] = [
     "这时函数在区间上是**单调**的，最值在端点取得。例如 $y=(x-2)^2-1$ 在 $[3,5]$ 上递增：\n\n| x | 3 | 4 | 5 |\n|---|---|---|---|\n| y | 0 | 3 | 8 |\n\n所以最小值 $0$，最大值 $8$。",
 ];
 
-/// Worker-shared buffer: appended under the mutex, read by the UI thread.
-#[derive(Default)]
-pub struct SharedInner {
-    pub text: Vec<u8>,
-    pub done: bool,
-    pub deltas: usize,
-}
-
-/// The mutex-guarded shared buffer.
-pub type Shared = Arc<Mutex<SharedInner>>;
-
-fn lock(shared: &Shared) -> MutexGuard<'_, SharedInner> {
-    shared
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner())
-}
-
 fn env_present(name: &str) -> bool {
     std::env::var_os(name).is_some()
 }
@@ -124,128 +110,6 @@ fn env_parse<T: std::str::FromStr>(name: &str) -> Option<T> {
     std::env::var(name)
         .ok()
         .and_then(|value| value.parse().ok())
-}
-
-/// The stream source.
-enum Source {
-    /// Simulated deltas from a document.
-    Text(Vec<u8>),
-    /// Server-sent events on stdin: `data: {"type":"text_delta","content":"…"}`.
-    Sse,
-    /// A recorded SSE stream, replayed one event per interval.
-    SseReplay(Vec<u8>),
-}
-
-fn read_file(path: &str) -> zant::Result<Vec<u8>> {
-    Ok(std::fs::read(path)?)
-}
-
-/// Appends one delta to the shared buffer and wakes the UI.
-pub fn append_delta(shared: &Shared, bytes: &[u8]) {
-    {
-        let mut inner = lock(shared);
-        inner.text.extend_from_slice(bytes);
-        inner.deltas += 1;
-    }
-    ui::post_wake();
-}
-
-/// Marks the stream as finished and wakes the UI.
-pub fn finish(shared: &Shared) {
-    {
-        let mut inner = lock(shared);
-        inner.done = true;
-    }
-    ui::post_wake();
-}
-
-fn sleep_ms(ms: u32) {
-    std::thread::sleep(Duration::from_millis(u64::from(ms)));
-}
-
-/// Waits for the window, then appends `chars` bytes at a time.
-fn simulate(shared: Shared, text: Vec<u8>, chars: usize, ms: u32) {
-    sleep_ms(400);
-    let mut i: usize = 0;
-    while i < text.len() {
-        let mut end = text.len().min(i + chars);
-        // never split a UTF-8 sequence (deltas are whole characters)
-        while end < text.len() && (text[end] & 0xC0) == 0x80 {
-            end += 1;
-        }
-        append_delta(&shared, &text[i..end]);
-        i = end;
-        sleep_ms(ms);
-    }
-    finish(&shared);
-}
-
-/// Reads SSE from stdin and appends the `content` of `text_delta` events.
-fn read_sse(shared: Shared) {
-    let mut line: Vec<u8> = Vec::new();
-    let mut buf = [0u8; 4096];
-    let stdin = std::io::stdin();
-    let mut input = stdin.lock();
-    loop {
-        let n = match std::io::Read::read(&mut input, &mut buf) {
-            Ok(0) => break,
-            Ok(n) => n,
-            Err(_) => break,
-        };
-        for &byte in &buf[..n] {
-            if byte != b'\n' {
-                line.push(byte);
-                continue;
-            }
-            let text = String::from_utf8_lossy(&line);
-            handle_sse_line(&shared, text.trim_matches(|c| c == ' ' || c == '\r'));
-            line.clear();
-        }
-    }
-    finish(&shared);
-}
-
-/// Replays recorded SSE lines, one event per `ms`.
-fn replay_sse(shared: Shared, recorded: Vec<u8>, ms: u32) {
-    sleep_ms(400);
-    for raw in recorded.split(|&byte| byte == b'\n') {
-        let text = String::from_utf8_lossy(raw);
-        let line = text.trim_matches(|c| c == ' ' || c == '\r');
-        if !line.starts_with("data:") {
-            continue;
-        }
-        handle_sse_line(&shared, line);
-        sleep_ms(ms);
-    }
-    finish(&shared);
-}
-
-/// Handles one SSE line: a `data:` line with a `text_delta` appends its content.
-pub fn handle_sse_line(shared: &Shared, line: &str) {
-    let Some(rest) = line.strip_prefix("data:") else {
-        return;
-    };
-    let json = rest.trim_matches(' ');
-    let Ok(value) = serde_json::from_str::<serde_json::Value>(json) else {
-        return;
-    };
-    let Some(object) = value.as_object() else {
-        return;
-    };
-    let Some(kind) = object.get("type").and_then(|value| value.as_str()) else {
-        return;
-    };
-    if kind == "text_delta" {
-        if let Some(content) = object.get("content").and_then(|value| value.as_str()) {
-            append_delta(shared, content.as_bytes());
-        }
-    } else if kind == "turn_reset" {
-        {
-            let mut inner = lock(shared);
-            inner.text.clear();
-        }
-        ui::post_wake();
-    }
 }
 
 /// The data the render/list keeps: the copy of the shared text the UI renders
@@ -268,6 +132,7 @@ pub struct StreamApp {
     shared: Shared,
     view: Rc<RefCell<StreamView>>,
     dark: bool,
+    output: DiagnosticOutput,
     exit_when_done: bool,
     started_ms: i64,
     finished_ms: i64,
@@ -286,6 +151,7 @@ impl StreamApp {
             shared,
             view: Rc::new(RefCell::new(view)),
             dark,
+            output: DiagnosticOutput::default(),
             exit_when_done,
             started_ms: 0,
             finished_ms: 0,
@@ -300,14 +166,14 @@ impl StreamApp {
     }
 
     /// Prints the end-of-stream timing summary.
-    fn summary(&self, deltas: usize) {
+    fn summary(&mut self, deltas: usize) {
         let elapsed = self.finished_ms - self.started_ms;
         let avg = if self.builds > 0 {
             self.build_us_total as f64 / self.builds as f64 / 1000.0
         } else {
             0.0
         };
-        eprintln!(
+        self.output.log(format!(
             "[stream] done: {} bytes, {} deltas, {} ms, {} builds, build avg {:.2} ms, max {:.2} ms",
             self.view.borrow().text.len(),
             deltas,
@@ -315,7 +181,7 @@ impl StreamApp {
             self.builds,
             avg,
             self.build_us_max as f64 / 1000.0,
-        );
+        ));
     }
 
     /// Headless constructor of the smoke test: `history` messages and a reply
@@ -359,6 +225,8 @@ impl StreamApp {
         }
         if done && self.exit_when_done && !self.exited {
             self.exited = true;
+            // Explicit benchmark exit skips destructors. Flush its final summary.
+            self.output = DiagnosticOutput::default();
             std::process::exit(0);
         }
         let theme = ui::current_theme();

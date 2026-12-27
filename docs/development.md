@@ -114,6 +114,7 @@ cargo run -p zant-examples --bin zant-pdf -- a.pdf # PDF 阅读器（ZANT_PDF_PA
   这一秒收到的尺寸变化数（`resize_events`）；超过 8 ms 的帧另打一行 `[slow-frame]`：各阶段耗时、
   未计时的其余部分（`other`）、当帧 rebuild 次数与布局遍数（`rebuilds` / `layouts`，`on_resize` 会让同一帧
   多 rebuild）、新建的文字排版数与耗时、Markdown 流水线的 remend / 分块 / 解析耗时（`md_ms`）。
+  每个窗口的帧统计由后台线程输出。队列满 32 行时丢弃新日志，避免输出管道阻塞窗口绘制。
 - `ZANT_FRAME_TRACE=1`（Windows）：每次拖动缩放 / 移动窗口结束时打一行 `[frame-trace]`：期间收到的
   `WM_SIZE` / `WM_MOVE` / wake 数、各来源（size / paint / 模态计时器）画的帧数、新尺寸与同尺寸帧数、
   等待交换链和整帧耗时，用来定位模态循环里谁占了 vsync。
@@ -261,6 +262,7 @@ SSH 会话里的窗口不可见、也拿不到真实缩放，所以视觉检查�
 | 脚本 | 内容 |
 |---|---|
 | `scripts/win/ui-auto.ps1` | 公共函数：启动应用（`ZANT_LAYOUT_FILE`）、按 key 点击 / 悬停、截图、核对 `[event]` 输出 |
+| `scripts/win/surface-check.ps1 -Exe <绝对路径> -Out <目录>` | 移动和缩放组件或流式文档窗口，抽样客户区的明暗变化、全黑与大面积黑块，检查原生渲染停顿。可用 `-NoStats` 对照，流式示例用 `ZANT_STREAM_MS=65` 延长输出，Ant 深色配合 `-ContentWidth 760` 限定正文列，避开纯黑页边 |
 | `scripts/win/click-check.ps1 -Exe <绝对路径> -Out <目录>` | 连续点击四种按钮 60 次，记录 120 次按下和释放、帧耗时、事件延迟 |
 | `scripts/win/components-check.ps1` | 点击 `zant-components` 的每个组件（按钮、输入、选择、菜单、对话框、提示、深色…） |
 | `scripts/win/smoke-stillmd.ps1 -App <still. app.exe>` | 驱动 still.：输入、保存（CRLF）、剪贴板、对话框、拼音输入法、标题栏、拖动、关闭确认 |
