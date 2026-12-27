@@ -49,6 +49,7 @@ pub(crate) fn tags() -> Vec<Tag> {
                 Prop { name: "motionOrigin", field: "motion_origin", kind: Kind::Enumeration, values: vec![Value { ts: "top_left", rust: "top_left" }, Value { ts: "top-left", rust: "top_left" }, Value { ts: "topLeft", rust: "top_left" }, Value { ts: "top", rust: "top" }, Value { ts: "top_right", rust: "top_right" }, Value { ts: "top-right", rust: "top_right" }, Value { ts: "topRight", rust: "top_right" }, Value { ts: "left", rust: "left" }, Value { ts: "center", rust: "center" }, Value { ts: "right", rust: "right" }, Value { ts: "bottom_left", rust: "bottom_left" }, Value { ts: "bottom-left", rust: "bottom_left" }, Value { ts: "bottomLeft", rust: "bottom_left" }, Value { ts: "bottom", rust: "bottom" }, Value { ts: "bottom_right", rust: "bottom_right" }, Value { ts: "bottom-right", rust: "bottom_right" }, Value { ts: "bottomRight", rust: "bottom_right" }], ..Default::default() },
             ], ..Default::default() },
         Tag { name: "Segmented", builder: "ui.segmented", props: vec![
+                Prop { name: "disabled", field: "disabled", kind: Kind::Boolean, ..Default::default() },
                 Prop { name: "key", field: "key", kind: Kind::String, ..Default::default() },
                 Prop { name: "options", field: "options", kind: Kind::StructList, required: true, item_type: "ui.SegmentedOption", item_props: vec![
                     Prop { name: "label", field: "label", kind: Kind::String, ..Default::default() },
@@ -63,6 +64,7 @@ pub(crate) fn tags() -> Vec<Tag> {
                 Prop { name: "block", field: "block", kind: Kind::Boolean, ..Default::default() },
             ], ..Default::default() },
         Tag { name: "Modal", builder: "ui.modal", content: Content::Child, content_field: "content", props: vec![
+                Prop { name: "disabled", field: "disabled", kind: Kind::Boolean, ..Default::default() },
                 Prop { name: "key", field: "key", kind: Kind::String, ..Default::default() },
                 Prop { name: "title", field: "title", kind: Kind::String, ..Default::default() },
                 Prop { name: "content", field: "content", kind: Kind::Node, required: true, ..Default::default() },

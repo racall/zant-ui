@@ -86,6 +86,7 @@ pub use crate::components::segmented::{SegmentedOption, SegmentedOptions, segmen
 pub use crate::components::shortcut_list::{
     Shortcut, ShortcutGroup, ShortcutListOptions, shortcut_list,
 };
+pub use crate::components::surface::{SheetState, glass_panel, sheet};
 pub use crate::components::view::{ViewOptions, view};
 pub use crate::components::window_controls::{
     CAPTION_MAXIMIZE_KEY, WindowControlsOptions, window_controls,

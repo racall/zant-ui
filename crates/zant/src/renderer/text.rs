@@ -219,6 +219,13 @@ impl TextLayout {
         canvas.draw_text_layout(self, x, y);
     }
 
+    /// Center the actual ink of a control label within its existing line box.
+    pub fn paint_label(&self, canvas: crate::renderer::canvas::Canvas, x: f32, y: f32) {
+        // SAFETY: this layout owns a live paragraph and its cached ink bounds.
+        let offset = unsafe { ffi::zant_text_layout_center_offset(self.handle) };
+        self.paint(canvas, x, y + offset);
+    }
+
     /// Caret geometry (relative to the text origin) at a UTF-8 byte offset.
     pub fn caret_rect(&self, byte_offset: usize) -> Option<Rect> {
         let mut native = ffi::ZantRect {

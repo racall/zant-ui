@@ -5,6 +5,7 @@ use crate::tags::{Kind, Prop, Tag};
 #[rustfmt::skip]
 pub(super) fn tag() -> Tag {
     Tag { name: "Tabs", builder: "ui.tabs", props: vec![
+        Prop { name: "disabled", field: "disabled", kind: Kind::Boolean, ..Default::default() },
         Prop { name: "key", field: "key", kind: Kind::String, ..Default::default() },
         Prop { name: "items", field: "items", kind: Kind::StructList, item_type: "ui.TabItem", item_props: vec![Prop { name: "label", field: "label", kind: Kind::String, required: true, ..Default::default() }, Prop { name: "content", field: "content", kind: Kind::Node, required: true, ..Default::default() }], ..Default::default() },
         Prop { name: "active", field: "active", kind: Kind::Integer, int_type: "usize", ..Default::default() },

@@ -16,8 +16,8 @@ use crate::core::icons::Icon;
 use crate::core::node::{ButtonData, ButtonSize, ButtonType, FlexStyle, NodeData, RetainedNode};
 use crate::motion::easing;
 use crate::motion::motion;
-use crate::renderer::canvas::Canvas;
 use crate::renderer::text;
+use crate::renderer::{canvas::Canvas, material};
 use crate::theme::tokens;
 use crate::theme::tokens::Theme;
 
@@ -130,7 +130,10 @@ pub fn paint(node: &mut RetainedNode, canvas: Canvas, theme: Theme) {
     }
     let enabled = node.enabled;
     let bounds = node.bounds;
-    let visual = node.visual;
+    let mut visual = node.visual;
+    if visual.capsule {
+        visual.radius = bounds.height.min(bounds.width) * 0.5;
+    }
     let data = match &mut node.data {
         NodeData::Button(data) => data,
         _ => return,
@@ -142,6 +145,9 @@ pub fn paint(node: &mut RetainedNode, canvas: Canvas, theme: Theme) {
             && tokens::alpha(bg) > 0
         {
             canvas.fill_round_rect(bounds, visual.radius, bg);
+        }
+        if enabled && data.focus_visible {
+            material::focus(canvas, bounds, visual.radius, theme);
         }
         return;
     }
@@ -175,6 +181,9 @@ pub fn paint(node: &mut RetainedNode, canvas: Canvas, theme: Theme) {
         );
     }
 
+    if enabled && theme.apple_controls && data.button_type == ButtonType::Default {
+        material::elevation(canvas, rect, visual.radius, tokens::is_dark(theme), false);
+    }
     if tokens::alpha(bg) > 0 {
         canvas.fill_round_rect(rect, visual.radius, bg);
     }
@@ -192,6 +201,19 @@ pub fn paint(node: &mut RetainedNode, canvas: Canvas, theme: Theme) {
         );
     }
 
+    if enabled
+        && theme.apple_controls
+        && (data.button_type == ButtonType::Default
+            || (hover_t > 0. && data.button_type == ButtonType::Text))
+    {
+        material::rim(
+            canvas,
+            rect,
+            visual.radius,
+            tokens::is_dark(theme),
+            hover_t * (1. - press_t),
+        );
+    }
     // disabled buttons always use the disabled text colour (antd)
     let mut color = match data.text_color {
         Some(custom) if enabled => custom,
@@ -219,11 +241,22 @@ pub fn paint(node: &mut RetainedNode, canvas: Canvas, theme: Theme) {
                 text::Align::Center => rect.x + (rect.width - layout.metrics().longest_line) * 0.5,
             };
             let y = rect.y + (rect.height - layout.metrics().height) * 0.5;
-            layout.paint(canvas, x, y);
+            layout.paint_label(canvas, x, y);
         }
     }
 
-    if data.focus_visible && enabled {
+    if data.focus_visible && enabled && theme.apple_controls {
+        if data.label.is_empty() && data.icon == Icon::None {
+            canvas.stroke_round_rect(
+                material::outset(rect, -1.),
+                (visual.radius - 1.).max(0.),
+                theme.color_text_secondary,
+                1.,
+            );
+        } else {
+            material::focus(canvas, rect, visual.radius, theme);
+        }
+    } else if data.focus_visible && enabled {
         let ring = Rect::init(
             rect.x - 2.0,
             rect.y - 2.0,
@@ -237,7 +270,7 @@ pub fn paint(node: &mut RetainedNode, canvas: Canvas, theme: Theme) {
             2.0,
         );
     }
-    if data.wave_t < 1.0 {
+    if !theme.apple_controls && data.wave_t < 1.0 {
         paint_wave(data, bounds, visual.radius, canvas, theme);
     }
     if data.loading {
@@ -273,17 +306,17 @@ fn paint_wave(data: &ButtonData, bounds: Rect, radius: f32, canvas: Canvas, them
     );
 }
 
-/// Advances hover / press / wave transitions (antd: hover 200ms, active
-/// 100ms, ease-in-out). Returns true while another frame is needed.
+/// Apple tint transitions decelerate alongside the press spring.
+/// Ant keeps its timed hover, press and click wave.
 pub fn animate(data: &mut ButtonData, now: i64, theme: Theme) -> bool {
     let mid = motion::Transition {
         duration_ms: theme.motion_duration_mid as u16,
-        easing: easing::Easing::EaseInOut,
+        easing: super::interaction::control_curve(theme),
         delay_ms: 0,
     };
     let fast = motion::Transition {
         duration_ms: theme.motion_duration_fast as u16,
-        easing: easing::Easing::EaseInOut,
+        easing: super::interaction::control_curve(theme),
         delay_ms: 0,
     };
     data.hover
@@ -305,7 +338,9 @@ pub fn animate(data: &mut ButtonData, now: i64, theme: Theme) -> bool {
             || data.button_type != ButtonType::Plain);
     data.scale.tick(f64::from(tactile), now)
         || spinning
-        || !(data.hover.done(now) && data.press.done(now) && data.wave.done(now))
+        || !(data.hover.done(now)
+            && data.press.done(now)
+            && (theme.apple_controls || data.wave.done(now)))
 }
 
 /// Starts the click wave (primary / default buttons only, not while
@@ -400,7 +435,7 @@ fn paint_icon_label(data: &mut ButtonData, rect: Rect, canvas: Canvas, color: u3
     } else {
         icons::paint(canvas, icon, x + size * 0.5, cy, size, color, None);
     }
-    layout.paint(
+    layout.paint_label(
         canvas,
         x + size + ICON_GAP,
         rect.y + (rect.height - layout.metrics().height) * 0.5,

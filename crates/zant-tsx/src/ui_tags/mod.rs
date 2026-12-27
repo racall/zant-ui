@@ -11,7 +11,7 @@
 //! Tags whose builder the derive metadata does not describe are carried by
 //! `crates/zant-tables/src/bin/zant-tsx-tags/pending.rs`.
 //!
-//! 41 tags, 513 props, 854 spellings, 48 theme fields, 10 skipped.
+//! 41 tags, 516 props, 854 spellings, 49 theme fields, 10 skipped.
 
 mod alert;
 mod avatar;

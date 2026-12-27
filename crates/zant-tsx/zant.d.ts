@@ -257,6 +257,7 @@ declare module "zant" {
     controlHeight: number; controlHeightSm: number; controlHeightLg: number; padding: number;
     paddingSm: number; paddingLg: number; motionDurationFast: number; motionDurationMid: number;
     motionDurationSlow: number; controlPaddingHorizontal: number; controlPaddingHorizontalSm: number; controlPaddingHorizontalLg: number;
+    appleControls: boolean;
   }
 
   type IconName =
@@ -376,8 +377,8 @@ declare module "zant" {
   export interface RadioGroupProps { key?: string | number; options?: { label: string; disabled?: boolean; }[]; selected?: number; direction?: "row" | "column"; gap?: number;
     onChange?: (index: number) => void; style?: Partial<Omit<RadioGroupProps, "style" | "key" | "children">>; }
   export function RadioGroup(props: RadioGroupProps): JSX.Element;
-  export interface TabsProps { key?: string | number; items?: { label: string; content: JSX.Element; }[]; active?: number; onChange?: (index: number) => void;
-    style?: Partial<Omit<TabsProps, "style" | "key" | "children">>; }
+  export interface TabsProps { key?: string | number; disabled?: boolean; items?: { label: string; content: JSX.Element; }[]; active?: number;
+    onChange?: (index: number) => void; style?: Partial<Omit<TabsProps, "style" | "key" | "children">>; }
   export function Tabs(props: TabsProps): JSX.Element;
   export interface TooltipProps { key?: string | number; text: string; child?: JSX.Element; children?: JSX.Element;
     style?: Partial<Omit<TooltipProps, "style" | "key" | "children">>; }
@@ -436,12 +437,13 @@ declare module "zant" {
     | "center" | "right" | "bottom_left" | "bottom-left" | "bottomLeft" | "bottom" | "bottom_right" | "bottom-right" | "bottomRight";
     style?: Partial<Omit<DropdownMenuProps, "style" | "key" | "children">>; }
   export function DropdownMenu(props: DropdownMenuProps): JSX.Element;
-  export interface SegmentedProps { key?: string | number; options: { label?: string; icon?: IconName; tooltip?: string; }[]; selected?: number;
+  export interface SegmentedProps { key?: string | number; disabled?: boolean; options: { label?: string; icon?: IconName; tooltip?: string; }[]; selected?: number;
     onChange?: (index: number) => void; height?: number; fontSize?: number; itemWidth?: number; block?: boolean;
     style?: Partial<Omit<SegmentedProps, "style" | "key" | "children">>; }
   export function Segmented(props: SegmentedProps): JSX.Element;
-  export interface ModalProps { key?: string | number; title?: string; content?: JSX.Element; footer?: JSX.Element | null; width?: number; onClose?: () => void;
-    closable?: boolean; maskClosable?: boolean; keyboard?: boolean; mask?: Color; children?: JSX.Element; style?: Partial<Omit<ModalProps, "style" | "key" | "children">>; }
+  export interface ModalProps { key?: string | number; disabled?: boolean; title?: string; content?: JSX.Element; footer?: JSX.Element | null; width?: number;
+    onClose?: () => void; closable?: boolean; maskClosable?: boolean; keyboard?: boolean; mask?: Color; children?: JSX.Element;
+    style?: Partial<Omit<ModalProps, "style" | "key" | "children">>; }
   export function Modal(props: ModalProps & ( { content: JSX.Element } | { children: JSX.Element } )): JSX.Element;
   export interface ShortcutListProps { key?: string | number; groups: { title: string; items: { label: string; keys: string; }[]; }[]; columns?: number; columnWidth?: number;
     columnGap?: number; rowHeight?: number; fontSize?: number; style?: Partial<Omit<ShortcutListProps, "style" | "key" | "children">>; }

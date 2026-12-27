@@ -5,7 +5,7 @@
 use crate::core::geometry::Rect;
 use zant_sys::skia as ffi;
 
-/// Clear interactive bezels, or a lightly frosted convex surface for floating chrome.
+/// Clear interactive bezels or a frosted surface with a narrow lip.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Glass {
     Lip,
@@ -103,9 +103,23 @@ impl Canvas {
     /// solid control in that case. `solid` is the opaque resting tint.
     #[must_use]
     pub fn glass(&self, rect: Rect, radius: f32, lift: f32, profile: Glass, solid: u32) -> bool {
+        self.lens(rect, radius, lift, profile, solid, false)
+    }
+
+    #[must_use]
+    pub fn lens(
+        &self,
+        rect: Rect,
+        radius: f32,
+        lift: f32,
+        profile: Glass,
+        solid: u32,
+        dark: bool,
+    ) -> bool {
         if lift <= 0.001 || !crate::motion::motion::enabled() {
             return false;
         }
+        let spec = super::material::optics(profile, rect, dark);
         let bounds = ffi::ZantRect {
             x: rect.x,
             y: rect.y,
@@ -113,17 +127,7 @@ impl Canvas {
             height: rect.height,
         };
         // SAFETY: live canvas handle. The bridge owns the cached scratch surface.
-        unsafe {
-            ffi::zant_canvas_glass(
-                self.handle,
-                bounds,
-                radius,
-                lift,
-                profile == Glass::Lip,
-                if profile == Glass::Frosted { 3.0 } else { 0.0 },
-                solid,
-            )
-        }
+        unsafe { ffi::zant_canvas_glass(self.handle, bounds, radius, lift, spec, solid) }
     }
 
     #[cfg(test)]
@@ -221,6 +225,29 @@ impl Canvas {
                 buffer.as_ptr(),
                 i32::try_from(points.len()).unwrap_or(0),
                 color,
+            )
+        }
+    }
+
+    /// A negative length closes the corresponding contour.
+    pub(crate) fn stroke_contours(
+        self,
+        points: &[[f32; 2]],
+        lengths: &[i32],
+        color: u32,
+        width: f32,
+    ) {
+        // SAFETY: both slices outlive the call. The bridge bounds-checks
+        // each contour against the number of contiguous point pairs.
+        unsafe {
+            ffi::zant_canvas_stroke_contours(
+                self.handle,
+                points.as_flattened().as_ptr(),
+                points.len(),
+                lengths.as_ptr(),
+                lengths.len(),
+                color,
+                width,
             )
         }
     }

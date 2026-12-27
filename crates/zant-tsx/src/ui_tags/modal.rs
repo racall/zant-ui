@@ -5,6 +5,7 @@ use crate::tags::{Content, Kind, Prop, Tag};
 #[rustfmt::skip]
 pub(super) fn tag() -> Tag {
     Tag { name: "Modal", builder: "ui.modal", content: Content::Child, content_field: "content", props: vec![
+        Prop { name: "disabled", field: "disabled", kind: Kind::Boolean, ..Default::default() },
         Prop { name: "key", field: "key", kind: Kind::String, ..Default::default() },
         Prop { name: "title", field: "title", kind: Kind::String, ..Default::default() },
         Prop { name: "content", field: "content", kind: Kind::Node, required: true, ..Default::default() },

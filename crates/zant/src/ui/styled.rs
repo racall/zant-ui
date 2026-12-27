@@ -76,6 +76,7 @@ pub fn styled(node: Node, style: Style) -> Node {
     let element = node.make_mut();
     if let Some(value) = style.background {
         element.visual.background = Some(value);
+        element.visual.brush = Default::default();
     }
     if let Some(value) = style.border_color {
         element.visual.border_color = Some(value);
@@ -85,6 +86,7 @@ pub fn styled(node: Node, style: Style) -> Node {
     }
     if let Some(value) = style.border_radius.or(style.radius) {
         element.visual.radius = value;
+        element.visual.capsule = false;
     }
     if let Some(value) = style.padding {
         element.layout.padding = value;

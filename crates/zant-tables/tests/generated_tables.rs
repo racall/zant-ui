@@ -90,7 +90,7 @@ fn the_tag_generator_is_deterministic() {
         .expect("mod.rs")
         .1;
     assert!(
-        module.contains("41 tags, 513 props, 854 spellings"),
+        module.contains("41 tags, 516 props, 854 spellings"),
         "the generated header records the table counts"
     );
 }

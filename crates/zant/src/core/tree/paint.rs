@@ -71,7 +71,13 @@ impl Tree {
             }
             // The indicator is a leaf painted before the labels. Sample the
             // track before any solid background or shadow obscures it.
-            if crate::components::segments::paint_lens(canvas, bounds, node, thumb.lifted()) {
+            if crate::components::segments::paint_lens(
+                canvas,
+                bounds,
+                node,
+                thumb.lifted(),
+                self.theme,
+            ) {
                 return;
             }
         }
@@ -167,11 +173,9 @@ impl Tree {
         }
         if (visual.background.is_some() || hover_fill.is_some()) && !self_filled {
             let color = hover_fill.or(visual.background).unwrap_or(0);
-            if visual.radius > 0.0 {
-                canvas.fill_round_rect(rect, visual.radius, color);
-            } else {
-                canvas.fill_rect(rect, color);
-            }
+            visual
+                .brush
+                .paint(canvas, rect, visual.radius, color, theme);
         }
         match kind {
             NodeKind::Root | NodeKind::Container => {}
@@ -182,7 +186,11 @@ impl Tree {
                         if let Some(range) = text_sel {
                             paint_selection(canvas, layout, range, rect.x, rect.y, selection_color);
                         }
-                        layout.paint(canvas, rect.x, rect.y);
+                        if visual.center_ink {
+                            layout.paint_label(canvas, rect.x, rect.y);
+                        } else {
+                            layout.paint(canvas, rect.x, rect.y);
+                        }
                     }
                 }
             }
@@ -293,6 +301,12 @@ impl Tree {
         }
         if should_clip {
             canvas.restore();
+        }
+        if visual.focus_within
+            && self.keyboard_modality
+            && self.focused.is_some_and(|f| self.is_inside(f, id))
+        {
+            crate::components::surface::focus(canvas, rect, visual.radius, theme);
         }
     }
 }

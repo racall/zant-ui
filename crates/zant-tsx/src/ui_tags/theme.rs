@@ -54,5 +54,6 @@ pub fn theme() -> Vec<Prop> {
         Prop { name: "controlPaddingHorizontal", field: "control_padding_horizontal", kind: Kind::Number, ..Default::default() },
         Prop { name: "controlPaddingHorizontalSm", field: "control_padding_horizontal_sm", kind: Kind::Number, ..Default::default() },
         Prop { name: "controlPaddingHorizontalLg", field: "control_padding_horizontal_lg", kind: Kind::Number, ..Default::default() },
+        Prop { name: "appleControls", field: "apple_controls", kind: Kind::Boolean, ..Default::default() },
     ]
 }

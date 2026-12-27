@@ -102,11 +102,18 @@ typedef struct ZantGlassStats {
     bool ready;
     uint32_t allocations;
     uint32_t passes;
+    uint32_t layers;
 } ZantGlassStats;
 ZantGlassStats zant_canvas_glass_stats(const ZantCanvas *canvas);
+typedef struct ZantGlassSpec {
+    float blur, bevel, stroke, strength, saturation, tint, primary, secondary;
+    bool lip, dark;
+} ZantGlassSpec;
 bool zant_canvas_glass(ZantCanvas *canvas, ZantRect bounds, float radius, float lift,
-                       bool lip, float frost, uint32_t solid);
+                       ZantGlassSpec spec, uint32_t solid);
 
+void zant_canvas_rim(ZantCanvas *canvas, ZantRect rect, float radius, float width, float primary, float secondary);
+void zant_canvas_clip_out(ZantCanvas *canvas, ZantRect rect, float radius);
 void zant_canvas_save(ZantCanvas *canvas);
 void zant_canvas_restore(ZantCanvas *canvas);
 void zant_canvas_translate(ZantCanvas *canvas, float x, float y);
@@ -160,6 +167,7 @@ void zant_text_layout_destroy(ZantTextLayout *layout);
 /* Lays an existing layout out again at another width: line breaking only,
  * the shaped text is reused (much cheaper than creating a new layout). */
 void zant_text_layout_relayout(ZantTextLayout *layout, float max_width);
+float zant_text_layout_center_offset(ZantTextLayout *layout);
 ZantTextMetrics zant_text_layout_metrics(ZantTextLayout *layout);
 /* UTF-8 byte offsets in, logical caret geometry out (relative to the text origin). */
 bool zant_text_layout_caret_rect(ZantTextLayout *layout, size_t byte_offset, ZantRect *out_rect);
@@ -179,6 +187,9 @@ void zant_canvas_draw_simple_text(ZantCanvas *canvas, const char *utf8, size_t l
                                   uint32_t color, float scale_y);
 /* xy holds count points (x0, y0, x1, y1, ...). */
 void zant_canvas_fill_path(ZantCanvas *canvas, const float *xy, int count, uint32_t color);
+/* One path draw for disjoint contours. Negative lengths close their contour. */
+void zant_canvas_stroke_contours(ZantCanvas *canvas, const float *xy, size_t count,
+                                 const int *lengths, size_t runs, uint32_t color, float width);
 void zant_canvas_stroke_path(ZantCanvas *canvas, const float *xy, int count, uint32_t color,
                              float stroke_width, int closed);
 

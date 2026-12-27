@@ -14,6 +14,7 @@ export default function App() {
 
 | 属性 | 默认值 / 说明 |
 |---|---|
+| `disabled` | 默认 `false`，启用后禁用标签栏，当前内容保持可用 |
 | `items` | `[]`；每项 `label`、`content` 必填 |
 | `active`、`onChange` | 默认索引 0；回调收到从 0 开始的索引；越界索引显示最后一项 |
 | `key` | 可选；同级多个标签页应分别设置 |

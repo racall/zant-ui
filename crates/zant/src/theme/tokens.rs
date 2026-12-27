@@ -68,12 +68,15 @@ pub struct Theme {
     pub control_padding_horizontal: f32,
     pub control_padding_horizontal_sm: f32,
     pub control_padding_horizontal_lg: f32,
+    /// Select Apple geometry independently of custom palette overrides.
+    pub apple_controls: bool,
 }
 
 impl Default for Theme {
     /// The light (`antLight`) palette; `antLight()` returns `Theme::default()`.
     fn default() -> Self {
         Theme {
+            apple_controls: false,
             color_primary: 0xff1677ff,
             color_primary_hover: 0xff4096ff,
             color_primary_active: 0xff0958d9,

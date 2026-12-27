@@ -389,6 +389,7 @@ impl State {
             width: Some(326.0),
             children: vec![
                 ui::tabs(TabsOptions {
+                    disabled: false,
                     key: Some("preview-tabs".into()),
                     items: tab_items,
                     active: self.tab,

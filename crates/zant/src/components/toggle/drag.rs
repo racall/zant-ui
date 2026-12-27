@@ -1,18 +1,21 @@
 //! Switch drag geometry and release decisions, in logical pixels.
-use super::{SWITCH_HEIGHT, SWITCH_WIDTH, ToggleData};
+use super::ToggleData;
 use crate::core::events::PointerEvent;
 use crate::core::geometry::Rect;
 
-const TRAVEL: f32 = SWITCH_WIDTH - SWITCH_HEIGHT;
+pub(crate) fn travel(apple: bool) -> f32 {
+    let (width, _, thumb) = super::sizes(apple);
+    width - 4. - thumb
+}
 
-pub(crate) fn begin(data: &mut ToggleData, x: f32, now: i64) {
+pub(crate) fn begin(data: &mut ToggleData, x: f32, now: i64, travel: f32) {
     if let Some(thumb) = &mut data.thumb {
         data.pressed = true;
-        thumb.begin(x, thumb.value() * TRAVEL, now);
+        thumb.begin(x, thumb.value() * travel, now);
     }
 }
 
-pub(crate) fn follow(data: &mut ToggleData, x: f32, now: i64) -> bool {
+pub(crate) fn follow(data: &mut ToggleData, x: f32, now: i64, travel: f32) -> bool {
     let Some(thumb) = &mut data.thumb else {
         return false;
     };
@@ -20,7 +23,7 @@ pub(crate) fn follow(data: &mut ToggleData, x: f32, now: i64) -> bool {
         return false;
     };
     let value = drag.sample(x, now);
-    drag.moved() && thumb.follow(f64::from((value / TRAVEL).clamp(0.0, 1.0)))
+    drag.moved() && thumb.follow(f64::from((value / travel).clamp(0.0, 1.0)))
 }
 
 pub(crate) fn release(
@@ -28,6 +31,7 @@ pub(crate) fn release(
     bounds: Rect,
     p: PointerEvent,
     now: i64,
+    travel: f32,
 ) -> Option<bool> {
     data.pressed = false;
     let thumb = data.thumb.as_mut()?;
@@ -35,8 +39,8 @@ pub(crate) fn release(
     drag.sample(p.x, now);
     let (checked, velocity) = if drag.moved() {
         (
-            drag.projected(now) >= TRAVEL * 0.5,
-            drag.velocity(now) / f64::from(TRAVEL),
+            drag.projected(now) >= travel * 0.5,
+            drag.velocity(now) / f64::from(travel),
         )
     } else {
         (

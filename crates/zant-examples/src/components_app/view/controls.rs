@@ -216,6 +216,7 @@ pub(super) fn nav(app: &mut ComponentsApp) -> ui::Node {
                 ..Default::default()
             }),
             ui::tabs(TabsOptions {
+                disabled: false,
                 key: Some("tabs".into()),
                 active: app.tab,
                 on_change: Some(ui::index_action(|s: &mut ComponentsApp, index| {

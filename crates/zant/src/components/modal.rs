@@ -34,6 +34,7 @@ use crate::ui::styled::{Style, inset, styled};
 /// Options of [`modal`] (`ModalOptions`).
 #[derive(Clone, zant_macros::TsxProps)]
 pub struct ModalOptions {
+    pub disabled: bool,
     pub key: Str,
     pub title: Str,
     pub content: Node,
@@ -55,6 +56,7 @@ pub struct ModalOptions {
 impl Default for ModalOptions {
     fn default() -> Self {
         ModalOptions {
+            disabled: false,
             key: Str::Static("modal"),
             title: Str::Static(""),
             content: Node::default(),
@@ -155,9 +157,10 @@ pub fn modal(o: ModalOptions) -> Node {
             ..Default::default()
         },
     );
+    let card = super::surface::dialog(card, o.disabled);
     let mask = dismiss_layer(DismissLayerOptions {
         key: Some(k("mask").into()),
-        on_dismiss: if o.mask_closable {
+        on_dismiss: if o.mask_closable && !o.disabled {
             o.on_close.clone()
         } else {
             None
@@ -166,7 +169,7 @@ pub fn modal(o: ModalOptions) -> Node {
         escape: false,
     });
     // Esc: a layer of no size (it takes no clicks) whose action is the close
-    let escape = o.keyboard.then(|| {
+    let escape = (o.keyboard && !o.disabled).then(|| {
         styled(
             dismiss_layer(DismissLayerOptions {
                 key: Some(k("escape").into()),

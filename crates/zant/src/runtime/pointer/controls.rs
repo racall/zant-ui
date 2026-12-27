@@ -13,7 +13,9 @@ impl Runtime {
             self.pointer_capture = None;
         }
         let now = self.now_ms;
+        let travel = toggle::drag::travel(self.tree.theme.apple_controls);
         let node = self.tree.get(id);
+        let node_focusable = node.focusable;
         let capture = match &node.data {
             NodeData::Slider(_) => {
                 self.focus_node(Some(id));
@@ -31,13 +33,16 @@ impl Runtime {
             NodeData::Toggle(data) if data.thumb.is_some() => {
                 self.focus_node(Some(id));
                 let data = self.tree.get_mut(id).toggle_mut().unwrap();
-                toggle::drag::begin(data, p.x, now);
+                toggle::drag::begin(data, p.x, now, travel);
                 id
             }
             NodeData::Button(_) => {
                 let Some(indicator) = segments::begin(&mut self.tree, id, p.x, now) else {
                     return false;
                 };
+                if node_focusable {
+                    self.focus_node(Some(id));
+                }
                 indicator
             }
             _ => return false,
@@ -49,6 +54,7 @@ impl Runtime {
 
     pub(super) fn control_drag(&mut self, id: NodeId, p: PointerEvent, up: bool) -> bool {
         let now = self.now_ms;
+        let travel = toggle::drag::travel(self.tree.theme.apple_controls);
         let node = self.tree.get_mut(id);
         match &mut node.data {
             NodeData::Slider(data) => {
@@ -60,12 +66,12 @@ impl Runtime {
             }
             NodeData::Toggle(data) if data.thumb.is_some() => {
                 if up {
-                    let changed = toggle::drag::release(data, node.bounds, p, now);
+                    let changed = toggle::drag::release(data, node.bounds, p, now, travel);
                     self.tree.poke(id);
                     if let Some(checked) = changed {
                         self.toggle_set(id, checked);
                     }
-                } else if toggle::drag::follow(data, p.x, now) {
+                } else if toggle::drag::follow(data, p.x, now, travel) {
                     self.tree.poke(id);
                 }
             }

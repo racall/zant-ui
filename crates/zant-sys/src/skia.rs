@@ -168,9 +168,24 @@ pub struct ZantGlassStats {
     pub ready: bool,
     pub allocations: u32,
     pub passes: u32,
+    pub layers: u32,
 }
 unsafe extern "C" {
     pub fn zant_canvas_glass_stats(canvas: *const ZantCanvas) -> ZantGlassStats;
+}
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct ZantGlassSpec {
+    pub blur: f32,
+    pub bevel: f32,
+    pub stroke: f32,
+    pub strength: f32,
+    pub saturation: f32,
+    pub tint: f32,
+    pub primary: f32,
+    pub secondary: f32,
+    pub lip: bool,
+    pub dark: bool,
 }
 unsafe extern "C" {
     pub fn zant_canvas_glass(
@@ -178,10 +193,22 @@ unsafe extern "C" {
         bounds: ZantRect,
         radius: f32,
         lift: f32,
-        lip: bool,
-        frost: f32,
+        spec: ZantGlassSpec,
         solid: u32,
     ) -> bool;
+}
+unsafe extern "C" {
+    pub fn zant_canvas_rim(
+        canvas: *mut ZantCanvas,
+        rect: ZantRect,
+        radius: f32,
+        width: f32,
+        primary: f32,
+        secondary: f32,
+    );
+}
+unsafe extern "C" {
+    pub fn zant_canvas_clip_out(canvas: *mut ZantCanvas, rect: ZantRect, radius: f32);
 }
 unsafe extern "C" {
     pub fn zant_canvas_save(canvas: *mut ZantCanvas);
@@ -362,6 +389,9 @@ unsafe extern "C" {
     pub fn zant_text_layout_relayout(layout: *mut ZantTextLayout, max_width: f32);
 }
 unsafe extern "C" {
+    pub fn zant_text_layout_center_offset(layout: *mut ZantTextLayout) -> f32;
+}
+unsafe extern "C" {
     pub fn zant_text_layout_metrics(layout: *mut ZantTextLayout) -> ZantTextMetrics;
 }
 unsafe extern "C" {
@@ -412,6 +442,17 @@ unsafe extern "C" {
         xy: *const f32,
         count: ::std::os::raw::c_int,
         color: u32,
+    );
+}
+unsafe extern "C" {
+    pub fn zant_canvas_stroke_contours(
+        canvas: *mut ZantCanvas,
+        xy: *const f32,
+        count: usize,
+        lengths: *const ::std::os::raw::c_int,
+        runs: usize,
+        color: u32,
+        width: f32,
     );
 }
 unsafe extern "C" {

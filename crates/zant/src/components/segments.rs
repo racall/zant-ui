@@ -5,11 +5,17 @@ use crate::core::node::{NodeId, RetainedNode};
 use crate::core::tree::Tree;
 use crate::renderer::canvas::{Canvas, Glass};
 
-pub(crate) fn paint_lens(canvas: Canvas, rect: Rect, node: &RetainedNode, lift: f32) -> bool {
+pub(crate) fn paint_lens(
+    canvas: Canvas,
+    rect: Rect,
+    node: &RetainedNode,
+    lift: f32,
+    theme: crate::theme::Theme,
+) -> bool {
     let Some(color) = node.visual.background else {
         return false;
     };
-    if lift <= 0.001 {
+    if !node.enabled || lift <= 0.001 {
         return false;
     }
     let pad = 2.0 * lift;
@@ -19,7 +25,14 @@ pub(crate) fn paint_lens(canvas: Canvas, rect: Rect, node: &RetainedNode, lift: 
         rect.width + pad * 2.0,
         rect.height + pad * 2.0,
     );
-    canvas.glass(lens, node.visual.radius + pad, lift, Glass::Convex, color)
+    canvas.lens(
+        lens,
+        node.visual.radius + pad,
+        lift,
+        Glass::Convex,
+        color,
+        crate::theme::tokens::is_dark(theme),
+    )
 }
 
 pub fn center(rect: Rect) -> f32 {

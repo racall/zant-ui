@@ -64,9 +64,10 @@ fn palette(dark: bool) -> Theme {
     let status_bg = |accent| with_alpha(accent, if dark { 41 } else { 26 });
     let status_text = |accent| lerp(accent, ink, if dark { 0.4 } else { 0.5 });
     Theme {
+        apple_controls: true,
         color_primary: blue,
         color_primary_hover: hover(blue),
-        color_primary_active: pressed(blue),
+        color_primary_active: pick(0xff0074ef, 0xff0079f5),
         color_primary_bg: with_alpha(blue, if dark { 66 } else { 36 }),
         color_text: with_alpha(ink, if dark { 235 } else { 224 }),
         color_text_secondary: with_alpha(ink, 153),

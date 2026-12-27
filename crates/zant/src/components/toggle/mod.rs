@@ -1,6 +1,6 @@
 //! The antd checkbox / switch / radio: paint, measure and transitions.
 //!
-//! Measures and paints the indicator (16px box or 40×22 track), the checkmark /
+//! Measures and paints the indicator (16px box or 40×22 / 54×24 track), the checkmark /
 //! dot / handle, the keyboard focus ring and the label. The transition values
 //! (`hover_t`, `press_t`, `check_t`, `mark_t`) are animated by the runtime
 //! through [`animate`]; painting never starts a transition.
@@ -19,7 +19,17 @@ use crate::renderer::canvas::{Canvas, Glass};
 use crate::theme::tokens;
 use crate::theme::tokens::Theme;
 
+use crate::renderer::material::{self, opacity};
+
 pub(crate) mod drag;
+
+pub(crate) fn sizes(apple: bool) -> (f32, f32, f32) {
+    if apple {
+        (54., 24., 20. * material::THUMB_RATIO)
+    } else {
+        (SWITCH_WIDTH, SWITCH_HEIGHT, SWITCH_HEIGHT - 4.)
+    }
+}
 #[cfg(test)]
 mod tests;
 
@@ -41,7 +51,9 @@ pub const CONTROL_HEIGHT: f32 = 24.0;
 /// The label colour and the colour the layout is shaped with; measuring and
 /// painting must agree or every frame re-shapes.
 pub fn label_color(enabled: bool, theme: Theme) -> u32 {
-    if enabled {
+    if theme.apple_controls {
+        opacity(theme.color_text, enabled)
+    } else if enabled {
         theme.color_text
     } else {
         theme.color_text_disabled
@@ -72,7 +84,7 @@ pub fn measure_width(
     }
     let indicator = match data.kind {
         ToggleKind::Checkbox | ToggleKind::Radio => CHECKBOX_SIZE,
-        ToggleKind::SwitchControl => SWITCH_WIDTH,
+        ToggleKind::SwitchControl => sizes(theme.apple_controls).0,
     };
     // no label: just the control (an empty paragraph's line width is not a
     // number, which made a bare switch measure 0 wide)
@@ -172,7 +184,7 @@ pub fn paint(node: &mut RetainedNode, canvas: Canvas, theme: Theme) {
                 );
             }
             if let Some(layout) = data.ensure_layout(color) {
-                layout.paint(
+                layout.paint_label(
                     canvas,
                     rect.x + CHECKBOX_SIZE + LABEL_GAP,
                     rect.y + (rect.height - layout.metrics().height) * 0.5,
@@ -247,75 +259,86 @@ pub fn paint(node: &mut RetainedNode, canvas: Canvas, theme: Theme) {
             if let Some(layout) = data.ensure_layout(color) {
                 let x = rect.x + CHECKBOX_SIZE + LABEL_GAP;
                 let y = rect.y + (rect.height - layout.metrics().height) * 0.5;
-                layout.paint(canvas, x, y);
+                layout.paint_label(canvas, x, y);
             }
         }
         ToggleKind::SwitchControl => {
-            let track = Rect::init(
-                rect.x,
-                rect.y + (rect.height - SWITCH_HEIGHT) * 0.5,
-                SWITCH_WIDTH,
-                SWITCH_HEIGHT,
-            );
-            // antd: unchecked track = colorTextQuaternary (darker on hover),
-            // checked = primary (primary_hover on hover); disabled at 65% opacity
+            let apple = theme.apple_controls;
+            let (width, height, rest) = sizes(apple);
+            let track = Rect::init(rect.x, rect.y + (rect.height - height) * 0.5, width, height);
             let off = tokens::lerp(
-                theme.color_text_disabled,
+                if apple {
+                    theme.color_fill
+                } else {
+                    theme.color_text_disabled
+                },
                 theme.color_text_secondary,
-                hover * 0.5,
+                hover * if apple { 0.16 } else { 0.5 },
             );
             let on = tokens::lerp(theme.color_primary, theme.color_primary_hover, hover);
-            let mut track_color = tokens::lerp(off, on, check);
-            if !enabled {
-                track_color = tokens::with_alpha(
-                    track_color,
-                    (f32::from(tokens::alpha(track_color)) * 0.65) as u8,
-                );
+            let fill = tokens::lerp(off, on, check);
+            canvas.fill_round_rect(
+                track,
+                height * 0.5,
+                if apple {
+                    opacity(fill, enabled)
+                } else if enabled {
+                    fill
+                } else {
+                    tokens::with_alpha(fill, (f32::from(tokens::alpha(fill)) * 0.65) as u8)
+                },
+            );
+            if enabled && apple {
+                material::rim(canvas, track, height * 0.5, tokens::is_dark(theme), hover);
             }
-            canvas.fill_round_rect(track, SWITCH_HEIGHT * 0.5, track_color);
-            // pressing stretches the handle towards the centre (antd 18 → 24px)
-            let base: f32 = SWITCH_HEIGHT - 4.0;
-            let knob_w = base + 5.4 * press;
-            let travel = SWITCH_WIDTH - 4.0 - base;
-            let left = track.x + 2.0 + travel * check;
-            let knob_x = left - (knob_w - base) * check;
-            let knob = Rect::init(knob_x, track.y + 2.0, knob_w, base);
-            let lift = data.thumb.as_ref().map_or(0.0, |thumb| thumb.lifted());
+            let lift = if enabled {
+                data.thumb.as_ref().map_or(0., |t| t.lifted())
+            } else {
+                0.
+            };
+            let base = height - 4.;
+            let grow = if apple {
+                rest * 0.4 * lift
+            } else {
+                5.4 * press
+            };
+            let h = if apple {
+                base * (1. + 0.4 * lift)
+            } else {
+                base
+            };
+            let x = track.x + 2. + (width - 4. - rest) * check
+                - grow * (if apple { 0.5 } else { check });
+            let knob = Rect::init(x, track.y + (height - h) * 0.5, rest + grow, h);
+            let lens = if apple {
+                knob
+            } else {
+                material::outset(knob, 3. * lift)
+            };
             let white = theme.color_text_light;
-            if !enabled
-                || lift <= 0.001
-                || !canvas.glass(
-                    Rect::init(
-                        knob.x - 3.0 * lift,
-                        knob.y - 3.0 * lift,
-                        knob.width + 6.0 * lift,
-                        knob.height + 6.0 * lift,
-                    ),
-                    base * 0.5 + 3.0 * lift,
-                    lift,
-                    Glass::Lip,
-                    white,
-                )
-            {
-                canvas.fill_round_rect(knob, base * 0.5, white);
+            let dark = tokens::is_dark(theme);
+            if enabled && apple {
+                material::elevation(canvas, knob, h * 0.5, dark, false);
+            }
+            if !canvas.lens(lens, lens.height * 0.5, lift, Glass::Lip, white, dark) {
+                canvas.fill_round_rect(knob, h * 0.5, opacity(white, enabled || !apple));
             }
             if focus_visible && enabled {
-                canvas.stroke_round_rect(
-                    Rect::init(
-                        track.x - 2.0,
-                        track.y - 2.0,
-                        track.width + 4.0,
-                        track.height + 4.0,
-                    ),
-                    (track.height + 4.0) * 0.5,
-                    tokens::with_alpha(theme.color_primary, 0x44),
-                    2.0,
-                );
+                if apple {
+                    material::focus(canvas, track, height * 0.5, theme);
+                } else {
+                    canvas.stroke_round_rect(
+                        material::outset(track, 2.),
+                        height * 0.5 + 2.,
+                        tokens::with_alpha(theme.color_primary, 0x44),
+                        2.,
+                    );
+                }
             }
             if let Some(layout) = data.ensure_layout(color) {
-                let x = rect.x + SWITCH_WIDTH + LABEL_GAP;
+                let x = rect.x + width + LABEL_GAP;
                 let y = rect.y + (rect.height - layout.metrics().height) * 0.5;
-                layout.paint(canvas, x, y);
+                layout.paint_label(canvas, x, y);
             }
         }
     }
@@ -326,8 +349,14 @@ pub fn paint(node: &mut RetainedNode, canvas: Canvas, theme: Theme) {
 /// 300ms `EaseInOutCirc`. Mounted switches use a retained spring. Returns true while
 /// another frame is needed.
 pub fn animate(data: &mut ToggleData, now: i64, theme: Theme) -> bool {
-    let mid = transition(theme.motion_duration_mid as u16, easing::Easing::EaseInOut);
-    let fast = transition(theme.motion_duration_fast as u16, easing::Easing::EaseInOut);
+    let mid = transition(
+        theme.motion_duration_mid as u16,
+        super::interaction::control_curve(theme),
+    );
+    let fast = transition(
+        theme.motion_duration_fast as u16,
+        super::interaction::control_curve(theme),
+    );
     let target: f32 = if data.checked { 1.0 } else { 0.0 };
     data.hover
         .retarget(if data.hovered { 1.0 } else { 0.0 }, now, mid);

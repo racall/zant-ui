@@ -17,6 +17,7 @@ export default function App() {
 
 | 属性 | 默认值 / 说明 |
 |---|---|
+| `disabled` | 默认 `false`，启用后禁用对话框内容、遮罩关闭及 Esc 关闭 |
 | `content` / 唯一子元素 | 必填其一，内容节点 |
 | `title`、`footer` | 空标题、无底栏；`footer` 可为 `null` |
 | `width` | 520；TSX 传数字，Rust `None` 可按内容宽度 |

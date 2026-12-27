@@ -7,6 +7,8 @@
 2. [Boolean Refraction Gate & 3-Layer Non-Clipping DOM](#2-boolean-refraction-gate--3-layer-non-clipping-dom)
 3. [Honest 4-Way Cross-Platform Engine Router (No Production DOM Cloning)](#3-honest-4-way-cross-platform-engine-router-no-production-dom-cloning)
 4. [Mandatory 3-Backdrop Visual Verification Gate](#4-mandatory-3-backdrop-visual-verification-gate)
+5. [Interactive Morphing Lens Blueprint](#5-interactive-morphing-lens-blueprint-verified-against-x--github-open-source-benchmarks)
+6. [7-Component × 6-State Optical Matrix (macOS 26/27 Verified)](#6-7-component--6-state-optical-matrix-macos-2627-verified)
 
 ---
 
@@ -79,3 +81,25 @@ Distilled from real iOS 26 controls and top open-source web implementations (`Le
 6. **No Nested `backdrop-filter` (Chromium Compositor Trap)**: Never place a `Morphing Lens` inside an ancestor that already has `backdrop-filter`, `opacity < 1`, `filter`, `mask`, or `clip-path` — Chromium truncates the backdrop and kills refraction. Always mount the lens as a **sibling on top (`pointer-events: none`)** with **`overflow: visible`** on the parent bar/segmented/switch/slider so the lifted `HeldLens` can visibly swell `+4–5px` beyond the track bounds.
 7. **Slider Native Thumb Trap**: `::-webkit-slider-thumb` cannot run SVG `backdrop-filter`. Keep native `<input type="range">` at `opacity: 0` (preserving keyboard/VoiceOver a11y) and overlay a custom DOM `.apple-slider-thumb` driven by `attachMorphingLens(el, { preset: "slider" })`.
 8. **Unified Draggable Lens Across All 4 Controls**: Tab Bar, Segmented Control, Switch (wide capsule `~81:51` ratio, not tiny dot), and Slider ALL support direct press-and-drag with the same `Morphing Lens` + `rubberBand` end overshoot.
+
+---
+
+## 6. 7-Component × 6-State Optical Matrix (macOS 26/27 Verified)
+
+Applies uniformly across `Button`, `Switch`, `Slider`, `Segmented`, `Tabs`, `Dropdown / Menu`, and `Modal / Sheet`:
+
+### Surface Variants & Directional Rim (Light vs. Dark)
+- **Three Material Variants**: `Regular` (neutral adaptive glass), `Prominent` (accent-tinted primary CTA), and `Tinted` (semantic accent wash).
+- **Large Glass Panels**: `12–18px` soft frosted core + `6–10px` curved C2 narrow rim.
+  - **Light Mode**: Cool-white luminance lift + wide diffuse outer elevation shadow; **never** draw a harsh `1px` solid outline around glass.
+  - **Dark Mode**: **Darkened, chroma-rich tint (zero muddy grey/white fog)** + **`0.75–1px` directional diagonal Rim** (specular peak at top-left and bottom-right corners, attenuating to `0` at top-right and bottom-left).
+
+### 6-State Optical Rules
+| State | Visual & Optical Behavior | Offscreen Refraction / Pass Budget |
+| :--- | :--- | :--- |
+| **Rest** | Clean capsule or concentric surface; Switch & Slider use **horizontal wide-pill solid thumbs (`~1.35:1–1.45:1`)** with zero permanent bright halo | **0** offscreen allocation on resting knobs/thumbs |
+| **Hover** | Subtle bright wash + slight Rim lift only; **never** float upward (`translateY`) or plastic-scale | **0** offscreen refraction (pure stroke/gradient) |
+| **Pressed** | `0.95–0.98` micro-scale (`0.96–0.97` on small glass buttons; large panels unscaled) + gentle dark wash preserving Rim specular | Transient only if entering drag |
+| **Dragging / Active** | Lift into crystal-clear **`Morphing Lens`** (`blur: 0`, `17%` narrow rim; Switch `Lip` / Slider & Segmented `Convex`, volume-conserving `pull <= 0.14`, `18px` `rubberBand` end overshoot) | Active only while `lift > 0.001`; auto-clears at rest |
+| **Focused** | Contour-hugging **`3px` (`3pt`) Accent outer ring**, triggered strictly via keyboard (`:focus-visible`), never on pointer click | **0** offscreen refraction |
+| **Disabled** | Unified **`~55%` opacity** with **zero refraction, zero specular Rim, and zero elevation shadow** while preserving silhouette legibility | **0** offscreen refraction |

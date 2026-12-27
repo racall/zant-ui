@@ -13,6 +13,7 @@ export default function App() {
 
 | 属性 | 默认值 / 说明 |
 |---|---|
+| `disabled` | 默认 `false`，启用后禁用全部选项及拖动 |
 | `options` | TSX 必填；每项 `label` 默认空、`icon` 默认 `"none"`、`tooltip` 可选 |
 | `selected`、`onChange` | 默认索引 0；回调收到从 0 开始的索引 |
 | `height`、`fontSize` | 28、13 |

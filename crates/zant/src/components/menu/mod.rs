@@ -15,6 +15,7 @@ use crate::core::geometry::Edges;
 use crate::core::node::{ButtonType, Icon};
 use crate::flex;
 use crate::motion::motion;
+use crate::renderer::material;
 use crate::theme::tokens;
 use crate::ui::actions::{Action, IndexAction};
 use crate::ui::builders::{button, column, divider, icon, row, space, text};
@@ -137,8 +138,17 @@ fn item_key(base: &str, item: &MenuItem, index: usize) -> Str {
 /// The antd dropdown panel.
 pub fn dropdown_menu(o: MenuOptions) -> Node {
     let theme = current_theme();
+    let apple = theme.apple_controls;
+    let enabled = o
+        .items
+        .iter()
+        .any(|i| i.kind == MenuItemKind::Item && !i.disabled);
     let fg = o.text_color.unwrap_or(theme.color_text);
-    let extra_fg = o.extra_color.unwrap_or(theme.color_text_secondary);
+    let extra_fg = o.extra_color.unwrap_or(if apple {
+        theme.color_text
+    } else {
+        theme.color_text_secondary
+    });
     let inner_width = o.width - 8.0;
     let base_key = o.key.clone().unwrap_or(Str::Static("dropdown-menu"));
     let mut rows: Vec<Node> = Vec::with_capacity(o.items.len());
@@ -175,7 +185,24 @@ pub fn dropdown_menu(o: MenuOptions) -> Node {
                 ..Default::default()
             })),
             MenuItemKind::Item => {
-                let label_color = if item.disabled {
+                let label_color = if apple {
+                    let ink = if item.selected {
+                        if tokens::is_dark(theme) {
+                            0xffffffff
+                        } else {
+                            0xff000000
+                        }
+                    } else if item.danger {
+                        if tokens::is_dark(theme) {
+                            0xffffcbc5
+                        } else {
+                            0xff610500
+                        }
+                    } else {
+                        fg
+                    };
+                    material::opacity(ink, !item.disabled || !enabled)
+                } else if item.disabled {
                     theme.color_text_disabled
                 } else if item.danger {
                     theme.color_error
@@ -190,7 +217,7 @@ pub fn dropdown_menu(o: MenuOptions) -> Node {
                         key: Some(Str::from(format!("{}-hit", key.as_str()))),
                         variant: ButtonType::Text,
                         disabled: item.disabled,
-                        focusable: false,
+                        focusable: apple,
                         on_click: item.on_click.clone(),
                         index_action: item.index_action.clone(),
                         index: item.index,
@@ -202,8 +229,17 @@ pub fn dropdown_menu(o: MenuOptions) -> Node {
                         top: Some(0.0),
                         width_percent: Some(100.0),
                         height_percent: Some(100.0),
-                        radius: Some(4.0),
-                        background: if item.selected {
+                        radius: Some(if apple {
+                            crate::theme::concentric_radius(material::MENU, 4.)
+                        } else {
+                            4.
+                        }),
+                        background: if item.selected && apple {
+                            Some(material::opacity(
+                                material::selection(theme),
+                                !item.disabled || !enabled,
+                            ))
+                        } else if item.selected {
                             Some(theme.color_primary_bg)
                         } else {
                             None
@@ -224,7 +260,7 @@ pub fn dropdown_menu(o: MenuOptions) -> Node {
                         parts.push(icon(IconOptions {
                             name: item.icon,
                             size: o.font_size,
-                            color: Some(if item.selected {
+                            color: Some(if item.selected && !apple {
                                 theme.color_primary
                             } else {
                                 label_color
@@ -237,7 +273,7 @@ pub fn dropdown_menu(o: MenuOptions) -> Node {
                             item.label.clone(),
                             TextOptions {
                                 size: o.font_size,
-                                color: Some(if item.selected {
+                                color: Some(if item.selected && !apple {
                                     theme.color_primary
                                 } else {
                                     label_color
@@ -257,7 +293,9 @@ pub fn dropdown_menu(o: MenuOptions) -> Node {
                             item.extra.clone(),
                             TextOptions {
                                 size: o.font_size - 1.0,
-                                color: Some(if item.disabled {
+                                color: Some(if apple && (item.selected || item.disabled) {
+                                    label_color
+                                } else if item.disabled {
                                     theme.color_text_disabled
                                 } else {
                                     extra_fg
@@ -265,6 +303,11 @@ pub fn dropdown_menu(o: MenuOptions) -> Node {
                                 ..Default::default()
                             },
                         ));
+                    }
+                }
+                if apple && item.content.is_none() {
+                    for part in &mut parts {
+                        part.make_mut().visual.center_ink = true;
                     }
                 }
                 rows.push(row(BoxOptions {
@@ -284,7 +327,7 @@ pub fn dropdown_menu(o: MenuOptions) -> Node {
             }
         }
     }
-    styled(
+    let panel = styled(
         column(BoxOptions {
             key: Some(base_key),
             width: Some(o.width),
@@ -311,5 +354,12 @@ pub fn dropdown_menu(o: MenuOptions) -> Node {
             motion_origin: Some(o.motion_origin),
             ..Default::default()
         },
-    )
+    );
+    if apple && o.background.is_none() {
+        let mut panel = super::surface::panel(panel, material::MENU, !enabled);
+        panel.make_mut().visual.focus_within = enabled;
+        panel
+    } else {
+        panel
+    }
 }

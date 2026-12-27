@@ -55,7 +55,9 @@ pub fn theme_type(g: &mut Generator<'_>) -> Result<Type> {
         .iter()
         .map(|prop| Field {
             name: prop.name.as_bytes().to_vec(),
-            ty: if prop.kind == tags::Kind::Number {
+            ty: if prop.kind == tags::Kind::Boolean {
+                Type::Boolean
+            } else if prop.kind == tags::Kind::Number {
                 Type::F32
             } else {
                 Type::U32

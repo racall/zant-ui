@@ -18,11 +18,14 @@ struct ZantTextLayout {
     float layout_width = 0.0f;
     /* rich text: always laid out at the given width */
     bool rich = false;
+    bool centered = false;
+    float center_offset = 0;
 
     void layout_at(float width) {
         if (!paragraph) return;
         const float target = width > 0.0f ? width : 1.0e9f;
         if (target == layout_width) return;
+        centered = false;
         paragraph->layout(target);
         layout_width = target;
     }

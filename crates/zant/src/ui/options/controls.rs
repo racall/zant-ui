@@ -189,6 +189,7 @@ pub struct TabItem {
 /// `ui::tabs`.
 #[derive(Clone, Default, zant_macros::TsxProps)]
 pub struct TabsOptions {
+    pub disabled: bool,
     pub key: Option<Str>,
     pub items: Vec<TabItem>,
     pub active: usize,

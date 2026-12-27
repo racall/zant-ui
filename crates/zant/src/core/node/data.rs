@@ -201,6 +201,10 @@ impl Default for MotionStyle {
 /// Painted look of a node.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Visual {
+    pub brush: crate::renderer::Background,
+    pub center_ink: bool,
+    pub capsule: bool,
+    pub focus_within: bool,
     pub background: Option<u32>,
     pub border_color: Option<u32>,
     pub border_width: f32,

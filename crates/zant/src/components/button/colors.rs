@@ -74,6 +74,52 @@ fn is_borderless(button_type: ButtonType) -> bool {
 
 /// The palette of `data` (ignores the `text_color` override).
 pub fn colors(data: &ButtonData, enabled: bool, theme: Theme) -> Colors {
+    if theme.apple_controls
+        && !matches!(
+            data.button_type,
+            ButtonType::Caption | ButtonType::CaptionClose
+        )
+    {
+        use crate::renderer::material::{chrome, opacity};
+        let mut c = if data.button_type == ButtonType::Default {
+            let fill = chrome(theme);
+            Colors::states(
+                [
+                    fill,
+                    tokens::lerp(fill, 0xffffffff, 0.10),
+                    tokens::lerp(fill, 0xff000000, 0.12),
+                ],
+                [theme.color_border, theme.color_fill, CLEAR],
+                [theme.color_text; 3],
+            )
+        } else {
+            base_colors(data, true, theme)
+        };
+        let dark = tokens::is_dark(theme);
+        let ink = if data.button_type == ButtonType::Primary {
+            if data.danger {
+                c.active_bg = if dark { 0xffff524a } else { 0xfff74540 };
+            }
+            0xff000000
+        } else if data.danger {
+            if dark { 0xffffdcd6 } else { 0xff570800 }
+        } else if data.button_type == ButtonType::Link {
+            if dark { 0xff80caff } else { 0xff004fa9 }
+        } else {
+            theme.color_text
+        };
+        c.text = opacity(ink, enabled);
+        c.active_text = c.text;
+        c.hover_text = c.text;
+        if !enabled {
+            return Colors::fixed(opacity(c.bg, false), CLEAR, c.text);
+        }
+        return c;
+    }
+    base_colors(data, enabled, theme)
+}
+
+fn base_colors(data: &ButtonData, enabled: bool, theme: Theme) -> Colors {
     if !enabled {
         // antd: disabled text / link buttons have no fill or border
         if is_borderless(data.button_type) {

@@ -88,6 +88,25 @@ size_t utf16_to_utf8_offset(std::string_view text, size_t unit_offset) {
 
 extern "C" {
 
+// Cache the actual shaped ink, including fallback runs. The typographic
+// line box and hit testing stay unchanged. Only control labels opt in.
+float zant_text_layout_center_offset(ZantTextLayout *layout) {
+    if (!layout || !layout->paragraph || layout->paragraph->lineNumber() != 1) return 0;
+    if (!layout->centered) {
+        SkRect ink = SkRect::MakeEmpty();
+        layout->paragraph->extendedVisit([&](int, const Paragraph::ExtendedVisitorInfo *run) {
+            if (!run) return;
+            for (int i = 0; i < run->count; ++i) {
+                auto pos = run->positions[i] + run->origin;
+                ink.join(run->bounds[i].makeOffset(pos.x(), pos.y()));
+            }
+        });
+        if (!ink.isEmpty()) layout->center_offset = layout->paragraph->getHeight() * .5f - ink.centerY();
+        layout->centered = true;
+    }
+    return layout->center_offset;
+}
+
 ZantTextMetrics zant_text_layout_metrics(ZantTextLayout *layout) {
     ZantTextMetrics metrics{};
     if (!layout || !layout->paragraph) return metrics;

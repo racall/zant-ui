@@ -6,6 +6,7 @@ use crate::core::node::{NodeData, RetainedNode};
 use crate::motion::AppleSpring;
 use crate::motion::track::{TimedSpring, Track};
 use crate::renderer::canvas::{Canvas, Glass};
+use crate::renderer::material::{self, opacity};
 use crate::theme::{Theme, concentric_radius, tokens};
 use crate::ui::SliderOptions;
 
@@ -186,6 +187,66 @@ pub(crate) fn paint(node: &RetainedNode, canvas: Canvas, theme: Theme) {
     let fill = length * data.thumb.value().clamp(0.0, 1.0);
     let cx = left + fill;
     let enabled = node.enabled;
+    if theme.apple_controls {
+        let dark = tokens::is_dark(theme);
+        let lift = if enabled { data.thumb.lifted() } else { 0. };
+        let outer = Rect::init(
+            r.x,
+            cy - r.height.min(26.) * 0.5,
+            r.width,
+            r.height.min(26.),
+        );
+        if node.visual.background.is_none() {
+            let bg = opacity(material::chrome(theme), enabled);
+            if enabled {
+                material::Background::Chrome.paint(canvas, outer, outer.height * 0.5, bg, theme);
+            } else {
+                canvas.fill_round_rect(outer, outer.height * 0.5, bg);
+            }
+        }
+        if enabled && data.hover.spring.value() > 0. {
+            material::rim(
+                canvas,
+                outer,
+                outer.height * 0.5,
+                dark,
+                data.hover.spring.value() as f32,
+            );
+        }
+        if enabled && data.focus_visible {
+            material::focus(canvas, outer, outer.height * 0.5, theme);
+        }
+        let rail = radius.min(2.5);
+        canvas.fill_round_rect(
+            Rect::init(left, cy - rail, length, rail * 2.),
+            rail,
+            opacity(theme.color_fill, enabled),
+        );
+        if fill > 0. {
+            canvas.fill_round_rect(
+                Rect::init(left, cy - rail, fill, rail * 2.),
+                rail,
+                opacity(
+                    tokens::lerp(
+                        theme.color_primary,
+                        theme.color_primary_hover,
+                        data.hover.spring.value() as f32,
+                    ),
+                    enabled,
+                ),
+            );
+        }
+        let half = radius * (1. + 0.56 * lift);
+        let h = half / material::THUMB_RATIO;
+        let knob = Rect::init(cx - half, cy - h, half * 2., h * 2.);
+        if enabled {
+            material::elevation(canvas, knob, h, dark, false);
+        }
+        if !canvas.lens(knob, h, lift, Glass::Convex, theme.color_text_light, dark) {
+            canvas.fill_round_rect(knob, h, opacity(theme.color_text_light, enabled));
+        }
+        return;
+    }
     let color = if enabled {
         tokens::lerp(
             theme.color_primary,

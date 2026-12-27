@@ -60,12 +60,27 @@ Switch、Segmented 和 Slider 在节点中保留位置与 `lift` 弹簧。按下
 
 ### 交互玻璃
 
-Switch 抬起时使用外凸内凹的 Lip 边缘，Slider 和 Segmented 使用 Convex 边缘。
+Switch 抬起时使用外凸内凹的 Lip 边缘，Slider、Segmented 和 Apple Tabs 使用 Convex 边缘。
 两种镜片的折射带约占短边的 17%，不加模糊。先画轨道，再画镜片，最后画文字和图标。
 `lift <= 0.001` 时直接画常规控件，跳过背板复制、离屏分配和着色器绘制。
 
 Rust 自绘使用 `Canvas::glass(rect, radius, lift, profile, solid)`。返回 `false` 时由调用方
-画实色回退。`renderer::canvas::Glass` 提供 `Lip`、`Convex` 和适合浮动工具条的 `Frosted`。
+画实色回退。按当前主题绘制可调用 `Canvas::lens(rect, radius, lift, profile, solid, dark)`。
+`renderer::canvas::Glass` 提供 `Lip`、`Convex` 和浮层用的 `Frosted`。
+材质参数由 `crates/zant/src/renderer/material.rs` 统一定义，两端共用
+`skia_bridge.h` 的 `ZantGlassSpec`。五次曲线在肩部两侧保持二阶连续，边缘采样始终限制在本次复制范围内。
+
+Apple 预设下，打开的菜单和模态框是已抬起的浮层。它们先对背板做 14 pt 高斯模糊，
+再在 8 pt 边缘带内做全分辨率折射。其余区域复用已处理的背板。Rust 可用
+`ui::glass_panel(column)` 和 `ui::sheet(column, ui::SheetState::Presented)` 装饰容器。
+菜单、紧凑面板、模态框和大面板的圆角依次为 14、19、24 和 36 pt。
+`SheetState::Inline` 保留静态半透明底色，`Disabled` 关闭高光与交互。
+`ui::styled` 指定背景色时覆盖材质。键盘焦点轮廓和两层阴影均不占布局空间。
+
+验证时设置 `ZANT_STAGE3_DIR` 和可选的 `ZANT_GLASS_PHOTO` 图片路径，执行
+`./scripts/cargo.sh test -p zant --lib --release renderer::material`。
+`ZantGlassStats` 记录画布累计的背板分配、玻璃绘制及透明度图层次数；
+静止、悬停、键盘焦点和禁用的控件不触发三者。
 Skia 在初始化时缓存 SkRuntimeEffect，每个画布按需复用一块背板，按设备像素截取局部区域。
 Metal 与 D3D12 使用可采样的交换链纹理，CPU 光栅使用相同的绘制路径。
 

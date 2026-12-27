@@ -221,6 +221,7 @@ pub fn button(options: ButtonOptions) -> Node {
             ..FlexStyle::default()
         },
         visual: Visual {
+            capsule: theme.apple_controls,
             radius: theme.border_radius,
             ..Visual::default()
         },

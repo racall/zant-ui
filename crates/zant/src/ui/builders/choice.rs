@@ -64,11 +64,40 @@ pub fn tabs(options: TabsOptions) -> Node {
     }
     let active = options.active.min(options.items.len() - 1);
     let base = options.key.as_deref().unwrap_or("tab").to_string();
+    if current_theme().apple_controls {
+        use crate::components::segmented::{SegmentedOption, SegmentedOptions, strip};
+        let header = strip(
+            SegmentedOptions {
+                key: Some(base.into()),
+                selected: active,
+                height: 34.,
+                on_change: options.on_change,
+                disabled: options.disabled,
+                options: options
+                    .items
+                    .iter()
+                    .map(|i| SegmentedOption {
+                        label: i.label.clone(),
+                        ..Default::default()
+                    })
+                    .collect(),
+                ..Default::default()
+            },
+            true,
+        );
+        return column(BoxOptions {
+            key: options.key,
+            gap: 8.,
+            children: vec![header, options.items[active].content.clone()],
+            ..Default::default()
+        });
+    }
     let mut row_children = Vec::with_capacity(options.items.len() + 1);
     for (i, item) in options.items.iter().enumerate() {
         row_children.push(button(ButtonOptions {
             key: Some(Str::copy(&format!("{base}-{i}"))),
             text: item.label.clone(),
+            disabled: options.disabled,
             variant: if i == active {
                 ButtonType::Link
             } else {
@@ -233,6 +262,7 @@ mod tests {
 
     fn table() -> TabsOptions {
         TabsOptions {
+            disabled: false,
             key: Some("tabs".into()),
             items: vec![
                 TabItem {
@@ -323,6 +353,7 @@ mod tests {
     #[test]
     fn tabs_without_items_is_an_empty_column() {
         let node = tabs(TabsOptions {
+            disabled: false,
             key: Some("empty".into()),
             ..Default::default()
         });

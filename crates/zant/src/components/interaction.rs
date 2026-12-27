@@ -1,4 +1,4 @@
-//! Gesture policy shared by switches and segmented controls.
+//! Shared control timing and gesture policy.
 use crate::motion::{
     project,
     track::{Drag, Track},
@@ -17,5 +17,14 @@ impl Drag {
 impl Track {
     pub(crate) fn snap_to(&mut self, target: f64, velocity: f64) {
         self.release(target, velocity.clamp(-12.0, 12.0));
+    }
+}
+
+pub(super) fn control_curve(theme: crate::theme::Theme) -> crate::motion::easing::Easing {
+    use crate::motion::easing::Easing;
+    if theme.apple_controls {
+        Easing::EaseOutQuint
+    } else {
+        Easing::EaseInOut
     }
 }

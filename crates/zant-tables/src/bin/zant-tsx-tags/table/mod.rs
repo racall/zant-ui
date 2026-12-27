@@ -232,6 +232,8 @@ fn build_theme(index: &Index) -> Vec<Prop> {
                 (Kind::Color, "")
             } else if field.ty == "u32" {
                 (Kind::Integer, "u32")
+            } else if field.ty == "bool" {
+                (Kind::Boolean, "")
             } else if field.ty == "f32" {
                 (Kind::Number, "")
             } else {

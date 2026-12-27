@@ -18,6 +18,7 @@ pub(crate) mod segments;
 pub mod select;
 pub mod shortcut_list;
 pub mod slider;
+pub mod surface;
 pub mod toggle;
 pub mod view;
 pub mod widgets;

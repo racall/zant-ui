@@ -12,6 +12,8 @@ pub fn default_stroke(size: f32) -> f32 {
 /// [`Sink`] that strokes directly on a [`Canvas`].
 pub(super) struct CanvasSink {
     canvas: Canvas,
+    points: Vec<Point>,
+    contours: Vec<i32>,
     /// Top-left of the icon box, in canvas space.
     x: f32,
     y: f32,
@@ -22,19 +24,18 @@ pub(super) struct CanvasSink {
 
 impl Sink for CanvasSink {
     fn stroke(&mut self, points: &[Point], closed: bool) {
-        // At most 128 points per polyline are painted.
-        let count = points.len().min(128);
-        let translated: Vec<Point> = points[..count]
-            .iter()
-            .map(|point| {
-                [
-                    self.x + point[0] * self.scale,
-                    self.y + point[1] * self.scale,
-                ]
-            })
-            .collect();
-        self.canvas
-            .stroke_path(&translated, self.color, self.width, closed);
+        let Ok(len) = i32::try_from(points.len()) else {
+            return;
+        };
+        if len < 2 {
+            return;
+        }
+        self.contours.push(if closed { -len } else { len });
+        self.points.extend(
+            points
+                .iter()
+                .map(|p| [self.x + p[0] * self.scale, self.y + p[1] * self.scale]),
+        );
     }
 
     fn dot(&mut self, x: f32, y: f32, r: f32) {
@@ -60,35 +61,20 @@ pub fn paint(
     stroke: Option<f32>,
 ) {
     let width = stroke.unwrap_or_else(|| default_stroke(size));
-    // A translucent colour (disabled / secondary text) would darken wherever
-    // the strokes overlap and blur the glyph: draw it opaque into a layer and
-    // apply the alpha once.
-    let alpha = color >> 24;
-    let layered = alpha > 0 && alpha < 0xff;
-    if layered {
-        let pad = width + 1.0;
-        canvas.save_layer_alpha(
-            Rect::init(
-                cx - size / 2.0 - pad,
-                cy - size / 2.0 - pad,
-                size + pad * 2.0,
-                size + pad * 2.0,
-            ),
-            alpha as f32 / 255.0,
-        );
-    }
+    // Stroke all contours in one draw. Intersections receive the alpha
+    // just once, without allocating a compositing layer for each icon.
     let mut sink = CanvasSink {
+        points: Vec::new(),
+        contours: Vec::new(),
         canvas,
         x: cx - size / 2.0,
         y: cy - size / 2.0,
         scale: size / 24.0,
-        color: if layered { color | 0xff00_0000 } else { color },
+        color,
         width,
     };
     trace(icon, &mut sink);
-    if layered {
-        canvas.restore();
-    }
+    canvas.stroke_contours(&sink.points, &sink.contours, color, width);
 }
 
 // ── retained drawings (ui.icon) ───────────────────────────────────────────
