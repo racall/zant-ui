@@ -36,6 +36,7 @@ impl Tree {
                     data.blink_on = true;
                     data.next_blink_ms = 0;
                 }
+                NodeData::Slider(data) => data.focus_visible = false,
                 NodeData::Toggle(data) => {
                     data.focused = false;
                     data.focus_visible = false;
@@ -79,6 +80,7 @@ impl Tree {
                 data.focused = true;
                 data.focus_visible = self.keyboard_modality;
             }
+            NodeData::Slider(data) => data.focus_visible = self.keyboard_modality,
             NodeData::Select(data) => data.focused = true,
             _ => {}
         }

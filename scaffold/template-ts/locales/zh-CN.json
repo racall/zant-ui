@@ -1,8 +1,14 @@
 {
   "app": {
-    "intro": "资料通过 store 共享；计数通过 props 和事件传递。",
-    "clicks": "父组件读取的点击次数：{count}",
-    "openSettings": "打开设置"
+    "intro": "调整文字样式，实时预览阅读效果。",
+    "sample": "清晨的第一缕阳光",
+    "alignment": "对齐方式",
+    "left": "居左",
+    "center": "居中",
+    "right": "居右",
+    "size": "字号",
+    "bold": "粗体",
+    "reset": "恢复默认设置"
   },
   "profile": {
     "name": "显示名称",

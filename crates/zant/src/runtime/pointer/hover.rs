@@ -17,7 +17,9 @@ impl Runtime {
         }
         if let Some(id) = self.pointer_capture {
             // dragging: the capturing area gets every move, even outside it
-            self.send_pointer(id, PointerPhase::Drag, p, 0.0, 0.0);
+            if !self.control_drag(id, p, false) {
+                self.send_pointer(id, PointerPhase::Drag, p, 0.0, 0.0);
+            }
             self.update_cursor(Some(id));
             return;
         }
@@ -124,6 +126,7 @@ impl Runtime {
             match &mut node.data {
                 NodeData::Button(data) => data.hovered = false,
                 NodeData::Input(data) => data.hovered = false,
+                NodeData::Slider(data) => data.hovered = false,
                 NodeData::Toggle(data) => data.hovered = false,
                 NodeData::Select(data) => data.hovered = false,
                 _ => {}
@@ -141,6 +144,7 @@ impl Runtime {
             match &mut node.data {
                 NodeData::Button(data) => data.hovered = node.enabled,
                 NodeData::Input(data) => data.hovered = node.enabled,
+                NodeData::Slider(data) => data.hovered = node.enabled,
                 NodeData::Toggle(data) => data.hovered = node.enabled,
                 NodeData::Select(data) => data.hovered = node.enabled,
                 _ => {}
@@ -179,7 +183,7 @@ impl Runtime {
                         _ => Cursor::PointingHand,
                     }
                 }
-                NodeKind::Toggle => Cursor::PointingHand,
+                NodeKind::Slider | NodeKind::Toggle => Cursor::PointingHand,
                 NodeKind::Container => {
                     let custom = match &self.tree.get(id).data {
                         NodeData::Container(data) => data.cursor,

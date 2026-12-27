@@ -90,6 +90,7 @@ pub fn action_type(kind: tags::Kind) -> &'static str {
         tags::Kind::Action => "ui::Action",
         tags::Kind::BoolAction => "ui::BoolAction",
         tags::Kind::TextAction => "ui::TextAction",
+        tags::Kind::NumberAction => "ui::NumberAction",
         tags::Kind::IndexAction => "ui::IndexAction",
         tags::Kind::ShortcutAction => "ui::HotkeyAction",
         _ => "ui::Action",
@@ -102,6 +103,7 @@ pub fn action_builder(kind: tags::Kind) -> &'static str {
         tags::Kind::Action => "ui::action",
         tags::Kind::BoolAction => "ui::bool_action",
         tags::Kind::TextAction => "ui::text_action",
+        tags::Kind::NumberAction => "ui::number_action",
         tags::Kind::IndexAction => "ui::index_action",
         tags::Kind::ShortcutAction => "ui::hotkey_action",
         _ => "ui::action",
@@ -114,6 +116,7 @@ pub fn action_value_type(kind: tags::Kind) -> Type {
         tags::Kind::Action => Type::Void,
         tags::Kind::TextAction => Type::String,
         tags::Kind::BoolAction => Type::Boolean,
+        tags::Kind::NumberAction => Type::F64,
         tags::Kind::IndexAction => Type::Usize,
         _ => Type::Void,
     }

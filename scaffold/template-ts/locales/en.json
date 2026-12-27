@@ -1,8 +1,14 @@
 {
   "app": {
-    "intro": "The profile is shared through a store; the count moves through props and events.",
-    "clicks": "Clicks seen by the parent: {count}",
-    "openSettings": "Open settings"
+    "intro": "Adjust the type to preview your reading style.",
+    "sample": "The morning light",
+    "alignment": "Alignment",
+    "left": "Left",
+    "center": "Center",
+    "right": "Right",
+    "size": "Text size",
+    "bold": "Bold text",
+    "reset": "Reset to defaults"
   },
   "profile": {
     "name": "Display name",

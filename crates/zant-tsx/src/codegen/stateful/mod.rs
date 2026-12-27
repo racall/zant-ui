@@ -106,6 +106,7 @@ fn action_prop(tag: Option<&tags::Tag>, attr: &[u8]) -> bool {
             tags::Kind::Action
                 | tags::Kind::TextAction
                 | tags::Kind::BoolAction
+                | tags::Kind::NumberAction
                 | tags::Kind::IndexAction
                 | tags::Kind::ShortcutAction
         )

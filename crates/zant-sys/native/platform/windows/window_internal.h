@@ -98,6 +98,7 @@ struct ZantWindow {
     bool in_draw;
     bool animating;
     bool in_size_move;
+    bool deferred_redraw;
     ZantFrameTrace trace;
     int last_draw_width_px, last_draw_height_px; /* includes the frame before modal entry */
     /* zant_now_us() of the last drawn frame: a live resize draws at each

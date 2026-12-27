@@ -1,8 +1,8 @@
 //! The antd `Modal`.
 //!
 //! A dimmed mask over the window with a centred card — title, close button,
-//! content and an optional footer. The mask fades and the card zooms (antd
-//! motion). Render it as the last child of the window root while it is open;
+//! content and an optional footer. The overlay spring fades the mask and
+//! scales the card. Render it last in the window root while it is open;
 //! give each modal its own `key`. Esc closes the topmost open modal
 //! (`keyboard`, on by default, as in antd).
 //!
@@ -133,6 +133,7 @@ pub fn modal(o: ModalOptions) -> Node {
         column(BoxOptions {
             key: Some(k("card").into()),
             width: o.width,
+            shrink: 1.0,
             padding: Edges {
                 left: 24.0,
                 right: 24.0,
@@ -151,7 +152,6 @@ pub fn modal(o: ModalOptions) -> Node {
             shadow_blur: Some(24.0),
             shadow_offset_y: Some(8.0),
             block_pointer: Some(true),
-            motion: Some(motion::Presence::ZoomBig),
             ..Default::default()
         },
     );
@@ -184,7 +184,7 @@ pub fn modal(o: ModalOptions) -> Node {
     // the centring layer holds nothing clickable: clicks beside the card
     // reach the mask
     let center = styled(
-        column(BoxOptions {
+        row(BoxOptions {
             key: Some(k("center").into()),
             justify: flex::Justify::Center,
             align_items: flex::Align::Center,
@@ -201,7 +201,7 @@ pub fn modal(o: ModalOptions) -> Node {
             ..Default::default()
         },
     );
-    styled(
+    let mut overlay = styled(
         column(BoxOptions {
             key: Some(o.key),
             // Tab stays inside the dialog while it is open
@@ -221,7 +221,9 @@ pub fn modal(o: ModalOptions) -> Node {
             motion: Some(motion::Presence::Fade),
             ..Default::default()
         },
-    )
+    );
+    overlay.make_mut().modal_overlay = true;
+    overlay
 }
 
 #[cfg(test)]
@@ -336,7 +338,8 @@ mod tests {
         assert_eq!(card.visual.shadow_blur, 24.0);
         assert_eq!(card.visual.shadow_offset_y, 8.0);
         assert!(card.visual.block_pointer);
-        assert_eq!(card.motion.presence, motion::Presence::ZoomBig);
+        assert!(overlay.modal_overlay);
+        assert_eq!(card.motion.presence, motion::Presence::None);
 
         // head: title then the close button
         let head = card.children[0].element();
@@ -439,6 +442,9 @@ mod tests {
         for node in &mut runtime.tree.nodes {
             if !node.alive {
                 continue;
+            }
+            if let Some(s) = node.container_mut().and_then(|c| c.modal.as_mut()) {
+                s.spring.jump(1.0);
             }
             if let Some(anim) = node.anim.as_mut() {
                 anim.presence = motion::Animated::at(1.0);

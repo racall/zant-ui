@@ -45,6 +45,9 @@ impl Runtime {
                 self.tree
                     .add_input(None, &element.content, &element.placeholder, None)
             }
+            NodeKind::Slider => self.tree.create_node(crate::core::node::NodeData::Slider(
+                crate::components::slider::SliderData::new(element.slider.as_deref()?),
+            )),
             NodeKind::Toggle => {
                 self.tree
                     .add_toggle(None, &element.content, element.toggle_kind, element.checked)
@@ -157,6 +160,7 @@ impl Runtime {
                     data.action = element.index_action.clone();
                     data.selected = element.selected;
                 }
+                crate::core::node::NodeData::Slider(_) => {}
                 crate::core::node::NodeData::Text(_) => {}
                 crate::core::node::NodeData::Root => {}
             }

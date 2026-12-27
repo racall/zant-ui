@@ -1,16 +1,12 @@
-//! The antd Segmented control.
-//!
-//! A `bg_layout` track (2 px padding, 6 px radius) with a raised `bg_elevated`
-//! thumb that slides to the selected option (antd: 300 ms ease-in-out). The
-//! thumb follows the selected item through the layout `anchor`; the runtime's
-//! FLIP transition animates the slide from the old to the new box.
+//! Segmented control. The absolute thumb anchors to the selected item for
+//! layout. Its spring interpolates actual item boxes at paint time.
 #![forbid(unsafe_code)]
 
 use crate::Str;
 use crate::core::geometry::Edges;
 use crate::core::node::{ButtonType, Icon};
 use crate::flex;
-use crate::motion::easing::Easing;
+#[cfg(test)]
 use crate::motion::motion;
 use crate::ui::actions::IndexAction;
 use crate::ui::builders::{button, column, icon, row, text, tooltip};
@@ -67,9 +63,9 @@ pub fn segmented(o: SegmentedOptions) -> Node {
     let base = o.key.clone().unwrap_or(Str::Static("segmented"));
     let mut items: Vec<Node> = Vec::with_capacity(o.options.len() + 1);
     // the thumb is the first child (painted below the options) and follows
-    // the selected option through `anchor`; FLIP animates the slide
+    // the selected option through `anchor`; its spring animates the slide
     if !o.options.is_empty() {
-        items.push(styled(
+        let mut thumb = styled(
             column(BoxOptions {
                 key: Some(Str::from(format!("{}-thumb", base.as_str()))),
                 children: Vec::new(),
@@ -83,14 +79,11 @@ pub fn segmented(o: SegmentedOptions) -> Node {
                 shadow_color: Some(0x1400_0000),
                 shadow_blur: Some(4.0),
                 shadow_offset_y: Some(1.0),
-                layout_transition: Some(motion::Transition {
-                    duration_ms: 300,
-                    easing: Easing::EaseInOut,
-                    delay_ms: 0,
-                }),
                 ..Default::default()
             },
-        ));
+        );
+        thumb.make_mut().segment_thumb = true;
+        items.push(thumb);
     }
     for (i, option) in o.options.iter().enumerate() {
         let active = i == o.selected;
@@ -265,9 +258,11 @@ mod tests {
         assert_eq!(thumb.visual.shadow_color, Some(0x1400_0000));
         assert_eq!(thumb.visual.shadow_blur, 4.0);
         assert_eq!(thumb.visual.shadow_offset_y, 1.0);
-        let transition = thumb.motion.layout_transition.expect("thumb transition");
-        assert_eq!(transition.duration_ms, 300);
-        assert_eq!(transition.easing, Easing::EaseInOut);
+        assert!(thumb.segment_thumb);
+        assert!(
+            thumb.motion.layout_transition.is_none(),
+            "only one animation driver"
+        );
         assert!(thumb.children.is_empty());
 
         let first = track.children[1].element();

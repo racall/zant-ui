@@ -25,7 +25,7 @@ use zant::core::events::KeyEvent;
 use zant::core::keys;
 use zant::core::node::Icon;
 use zant::platform::platform::{self, WindowOptions};
-use zant::theme::tokens::{self, Theme};
+use zant::theme::{Theme, apple_dark, apple_light};
 use zant::ui::{self, ListState, RunOptions};
 
 use self::view::render;
@@ -38,12 +38,15 @@ const AUTOPLAY_STEP_MS: i64 = 700;
 /// The whole application state of the components example.
 pub struct ComponentsApp {
     pub(crate) dark: bool,
+    stacked: bool,
+    ant: bool,
     pub(crate) widget_chunk: bool,
     /// The last `[event]` line, shown under the title (empty while nothing
     /// happened).
     pub(crate) last_event: String,
     pub(crate) notifications: bool,
     pub(crate) beta: bool,
+    pub(crate) level: f32,
     pub(crate) plan: usize,
     pub(crate) region: usize,
     pub(crate) view: usize,
@@ -71,10 +74,13 @@ impl ComponentsApp {
     pub fn new(dark: bool, autoplay: bool, quiet: bool) -> ComponentsApp {
         ComponentsApp {
             dark,
+            stacked: false,
+            ant: false,
             widget_chunk: false,
             last_event: String::new(),
             notifications: true,
             beta: false,
+            level: 25.0,
             plan: 0,
             region: 0,
             view: 0,
@@ -92,6 +98,18 @@ impl ComponentsApp {
             rows: Rc::new(RefCell::new(ListState::new())),
             pdf_src: String::from("tests/fixtures/widgets.pdf"),
         }
+    }
+
+    /// Render the same demo with the compatibility preset.
+    pub fn ant(mut self) -> Self {
+        self.ant = true;
+        self
+    }
+
+    /// Reuse the same cards in a single scrolling column for narrow viewports.
+    pub fn stacked(mut self) -> Self {
+        self.stacked = true;
+        self
     }
 
     /// `pdf_src` of the PDF viewer widget (headless tests resolve the fixture
@@ -295,10 +313,14 @@ impl ui::App for ComponentsApp {
     }
 
     fn theme(&self) -> Option<Theme> {
+        if self.ant {
+            use zant::theme::tokens::{ant_dark, ant_light};
+            return Some(if self.dark { ant_dark() } else { ant_light() });
+        }
         Some(if self.dark {
-            tokens::ant_dark()
+            apple_dark()
         } else {
-            tokens::ant_light()
+            apple_light()
         })
     }
 
@@ -325,7 +347,7 @@ pub fn run_options() -> RunOptions {
             min_height: 600.0,
             ..Default::default()
         },
-        theme: Theme::default(),
+        theme: apple_light(),
         ..Default::default()
     }
 }

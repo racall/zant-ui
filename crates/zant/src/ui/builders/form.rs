@@ -10,7 +10,7 @@ use crate::renderer::text as text_mod;
 
 use super::super::context::current_theme;
 use super::super::element::{Element, Node};
-use super::super::options::{InputOptions, ToggleOptions};
+use super::super::options::{InputOptions, SliderOptions, ToggleOptions};
 
 /// `ui::input`: the antd input shell (single line or multiline).
 pub fn input(options: InputOptions) -> Node {
@@ -53,6 +53,24 @@ pub fn input(options: InputOptions) -> Node {
         on_key: options.on_key,
         content_max_width: options.content_max_width.unwrap_or(0.0),
         ..Element::default()
+    })
+}
+
+/// A controlled horizontal numeric slider.
+pub fn slider(mut options: SliderOptions) -> Node {
+    Node::new(Element {
+        kind: NodeKind::Slider,
+        key: options.key.take(),
+        enabled: !options.disabled,
+        focusable: true,
+        layout: FlexStyle {
+            width: options.width,
+            height: Some(32.0),
+            shrink: 0.0,
+            ..Default::default()
+        },
+        slider: Some(Box::new(options)),
+        ..Default::default()
     })
 }
 

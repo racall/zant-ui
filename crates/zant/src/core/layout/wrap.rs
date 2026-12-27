@@ -14,6 +14,8 @@ use crate::theme::tokens::Theme;
 struct WrapLine {
     start: usize,
     end: usize,
+    free: f32,
+    height: f32,
 }
 
 /// Lays out a wrapping row: rows wrap into lines, each justified on its own.
@@ -69,7 +71,12 @@ pub(crate) fn layout_row_wrap(
         let child_style = nodes[child_id].style;
         let outer = items[i].base + child_style.margin.horizontal();
         if i > start && used + main_gap + outer > inner_width + 0.01 {
-            lines.push(WrapLine { start, end: i });
+            lines.push(WrapLine {
+                start,
+                end: i,
+                free: 0.0,
+                height: 0.0,
+            });
             start = i;
             used = outer;
         } else {
@@ -79,29 +86,40 @@ pub(crate) fn layout_row_wrap(
             used += outer;
         }
     }
-    lines.push(WrapLine { start, end: n });
+    lines.push(WrapLine {
+        start,
+        end: n,
+        free: 0.0,
+        height: 0.0,
+    });
 
-    for line in &lines {
-        let mut line_height: f32 = 0.0;
-        for &child_id in &ids[line.start..line.end] {
-            let child_style = nodes[child_id].style;
-            let intrinsic = child_style.height.unwrap_or_else(|| {
-                intrinsic_height(nodes, child_id, items[line.start].base, theme)
-            });
-            line_height = line_height.max(intrinsic + child_style.margin.vertical());
+    // Resolve each line before measuring. A label after a small icon must
+    // wrap at its own allocated width, including flex growth or shrinkage.
+    let mut total = 0.0;
+    for line in &mut lines {
+        let range = line.start..line.end;
+        line.free = flex::resolve(
+            &items[range.clone()],
+            inner_width,
+            main_gap,
+            &mut widths[range.clone()],
+        )
+        .max(0.0);
+        for i in range {
+            let child = ids[i];
+            let child_style = nodes[child].style;
+            heights[i] = child_style
+                .height
+                .unwrap_or_else(|| intrinsic_height(nodes, child, widths[i], theme));
+            line.height = line.height.max(heights[i] + child_style.margin.vertical());
         }
-        if line_height <= 0.0 {
-            line_height = 1.0;
+        if line.height <= 0.0 {
+            line.height = 1.0;
         }
-        heights[line.start] = line_height;
-    }
-
-    let mut total: f32 = 0.0;
-    for (index, line) in lines.iter().enumerate() {
-        if index > 0 {
+        if line.start > 0 {
             total += gap_cross(&style);
         }
-        total += heights[line.start];
+        total += line.height;
     }
     let final_height = inner_height.unwrap_or(total);
     if inner_height.is_none() {
@@ -131,27 +149,16 @@ pub(crate) fn layout_row_wrap(
 
     let mut line_y = inner_y + offset;
     for (index, line) in lines.iter().enumerate() {
-        let line_height = heights[line.start];
+        let line_height = line.height;
         let count = line.end - line.start;
-        let mut free = flex::resolve(
-            &items[line.start..line.end],
-            inner_width,
-            main_gap,
-            &mut widths[line.start..line.end],
-        );
-        if free < 0.0 {
-            free = 0.0;
-        }
-        let distribution = flex::justify_distribution(style.justify, free, count);
+        let distribution = flex::justify_distribution(style.justify, line.free, count);
         let mut cursor = inner_x + distribution.start_offset;
         for offset_in_line in 0..count {
             let i = line.start + offset_in_line;
             let child_id = ids[i];
             let child_style = nodes[child_id].style;
             let alignment = effective_align(&style, &child_style);
-            let intrinsic_h = child_style
-                .height
-                .unwrap_or_else(|| intrinsic_height(nodes, child_id, widths[i], theme));
+            let intrinsic_h = heights[i];
             let assigned_h: Option<f32> = if alignment == flex::Align::Stretch {
                 Some((line_height - child_style.margin.vertical()).max(0.0))
             } else {

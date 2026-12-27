@@ -17,7 +17,13 @@
 #include <string>
 #include <vector>
 
+class SkRuntimeEffect;
 struct ZantCanvas {
+    ZantCanvas();
+    SkRuntimeEffect *glass = nullptr; // process lifetime
+    sk_sp<SkSurface> scratch;
+    ZantGlassStats stats{};
+    int layer_depth = 0;
     SkCanvas *canvas = nullptr;
 };
 
@@ -39,6 +45,8 @@ struct ZantRenderer {
 };
 
 namespace zant_platform {
+
+bool reduce_transparency();
 
 /* System font manager (CoreText / DirectWrite). */
 sk_sp<SkFontMgr> make_font_mgr();

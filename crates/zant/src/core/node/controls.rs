@@ -16,6 +16,7 @@ pub struct ButtonData {
     // transitions (targets follow the booleans above) and their sampled
     // values for paint
     pub hover: Animated,
+    pub(crate) scale: crate::components::interaction::TimedSpring,
     pub press: Animated,
     /// Click wave (antd `Wave`), 0..1 over 600ms; 1 = idle.
     pub wave: Animated,
@@ -56,6 +57,10 @@ impl Default for ButtonData {
             focused: false,
             focus_visible: false,
             hover: Animated::default(),
+            scale: crate::components::interaction::TimedSpring::new(
+                0.0,
+                crate::motion::AppleSpring::Press,
+            ),
             press: Animated::default(),
             wave: Animated::at(1.0),
             hover_t: 0.0,
@@ -258,6 +263,7 @@ pub(super) fn floor_char_boundary(text: &str, at: usize) -> usize {
 /// `ToggleData`: checkbox / switch / radio state.
 pub struct ToggleData {
     pub label: Str,
+    pub(crate) thumb: Option<Box<crate::components::interaction::Track>>,
     pub kind: ToggleKind,
     pub checked: bool,
     pub hovered: bool,
@@ -288,6 +294,7 @@ impl Default for ToggleData {
     fn default() -> Self {
         ToggleData {
             label: Str::default(),
+            thumb: None,
             kind: ToggleKind::Checkbox,
             checked: false,
             hovered: false,

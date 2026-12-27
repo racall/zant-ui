@@ -166,6 +166,7 @@ pub(super) fn classify_type(
         "Action" => Some(plain(Kind::Action)),
         "BoolAction" => Some(plain(Kind::BoolAction)),
         "TextAction" => Some(plain(Kind::TextAction)),
+        "NumberAction" => Some(plain(Kind::NumberAction)),
         "IndexAction" => Some(plain(Kind::IndexAction)),
         "Image" => Some(plain(Kind::Image)),
         "Shortcut" => Some(plain(Kind::Shortcut)),

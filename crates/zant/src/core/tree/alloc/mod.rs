@@ -209,6 +209,11 @@ impl Tree {
             label: Str::copy(label),
             kind,
             checked,
+            thumb: (kind == ToggleKind::SwitchControl).then(|| {
+                Box::new(crate::components::interaction::Track::new(f64::from(
+                    checked,
+                )))
+            }),
             check: if checked { one } else { zero },
             mark: if checked { one } else { zero },
             check_t: if checked { 1.0 } else { 0.0 },

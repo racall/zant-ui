@@ -18,9 +18,12 @@ use super::{Runtime, SelMode, action_cx};
 
 mod area;
 mod click;
+mod controls;
 mod hover;
 mod text;
 
+#[cfg(test)]
+mod control_tests;
 #[cfg(test)]
 mod hover_tests;
 #[cfg(test)]

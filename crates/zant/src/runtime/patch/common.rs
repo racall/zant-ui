@@ -15,7 +15,24 @@ impl Runtime {
             layout_changed = node.style != element.layout || node.visual != element.visual;
             node.style = element.layout;
             node.visual = element.visual;
+            self.focus_memory.scope_may_open |= element.visual.focus_scope;
             node.motion = element.motion;
+            if let NodeData::Container(data) = &mut node.data {
+                use crate::components::interaction::{TimedSpring, Track};
+                if element.segment_thumb != data.segment.is_some() {
+                    data.segment = element
+                        .segment_thumb
+                        .then(|| Box::new(Track::new(f64::from(node.style.anchor.unwrap_or(0)))));
+                }
+                if element.modal_overlay != data.modal.is_some() {
+                    data.modal = element.modal_overlay.then(|| {
+                        Box::new(TimedSpring::new(
+                            f64::from(!crate::motion::motion::enabled()),
+                            crate::motion::AppleSpring::Popover,
+                        ))
+                    });
+                }
+            }
             if node.enabled != element.enabled {
                 layout_changed = true;
                 node.enabled = element.enabled;
@@ -28,6 +45,7 @@ impl Runtime {
                         data.pressed = false;
                         data.hover = Animated::at(0.0);
                         data.press = Animated::at(0.0);
+                        data.scale.spring.jump(0.0);
                         data.wave = Animated::at(1.0);
                         data.hover_t = 0.0;
                         data.press_t = 0.0;
@@ -75,6 +93,9 @@ impl Runtime {
         }
         if needs_tooltip {
             self.tree.set_tooltip(id, element.tooltip.as_deref());
+        }
+        if disabled_now && self.pointer_capture == Some(id) && self.cancel_control_drag(id) {
+            self.pointer_capture = None;
         }
         if disabled_now && self.tree.focused == Some(id) {
             self.tree.set_focus(None);

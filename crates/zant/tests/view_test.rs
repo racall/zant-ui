@@ -392,3 +392,48 @@ fn wrapped_text_at_its_natural_width_stays_on_one_line_start_aligned_columns() {
         );
     }
 }
+
+#[test]
+fn wrapped_rows_measure_each_label_at_its_own_resolved_width() {
+    struct Labels;
+    impl App for Labels {
+        fn render(&mut self) -> Node {
+            view(ViewOptions {
+                scroll: true,
+                children: vec![zant::ui::row(zant::ui::BoxOptions {
+                    key: Some("line".into()),
+                    wrap: flex::Wrap::Wrap,
+                    align_items: flex::Align::Start,
+                    children: vec![
+                        view(ViewOptions {
+                            width: Some(16.0),
+                            ..Default::default()
+                        }),
+                        zant::ui::styled(
+                            text(
+                                "Small label",
+                                TextOptions {
+                                    key: Some("label".into()),
+                                    max_lines: 0,
+                                    wrap: true,
+                                    ..Default::default()
+                                },
+                            ),
+                            Style {
+                                grow: Some(1.0),
+                                ..Default::default()
+                            },
+                        ),
+                    ],
+                    ..Default::default()
+                })],
+                ..Default::default()
+            })
+        }
+    }
+    let mut rt = Runtime::init(Labels, window_options(320.0, 200.0));
+    let mut r = Renderer::create_raster(320, 200).unwrap();
+    render_frame(&mut rt, &mut r, 320.0, 200.0);
+    let bounds = |key| rt.tree.bounds(rt.find_key(key).unwrap());
+    assert_eq!(bounds("line").height, bounds("label").height);
+}

@@ -82,6 +82,10 @@ impl Runtime {
             let node = self.tree.get(id);
             (node.kind(), node.enabled, node.focusable)
         };
+        if enabled && self.begin_control_drag(id, p) {
+            self.update_cursor(Some(id));
+            return;
+        }
         match kind {
             NodeKind::Button => {
                 if focusable {
@@ -93,6 +97,9 @@ impl Runtime {
                 if let NodeData::Button(data) = &mut self.tree.get_mut(id).data {
                     data.pressed = true;
                     data.hovered = true;
+                    // Start at input time. A swap-chain wait before the next
+                    // paint should advance the press, not delay its start.
+                    button::animate(data, self.now_ms, self.theme);
                 }
                 self.pressed_button = Some(id);
                 self.tree.poke(id);
@@ -201,7 +208,11 @@ impl Runtime {
         }
         if let Some(id) = self.pointer_capture {
             self.pointer_capture = None;
-            self.send_pointer(id, PointerPhase::Up, p, 0.0, 0.0);
+            if !self.control_drag(id, p, true) {
+                self.send_pointer(id, PointerPhase::Up, p, 0.0, 0.0);
+            } else {
+                self.set_hover(self.tree.hit_test(p.x, p.y));
+            }
         }
         if let Some(id) = self.pressed_button {
             self.pressed_button = None;
@@ -218,6 +229,7 @@ impl Runtime {
             if alive {
                 if let NodeData::Button(data) = &mut self.tree.get_mut(id).data {
                     data.pressed = false;
+                    button::animate(data, self.now_ms, self.theme);
                 }
                 self.tree.poke(id);
                 if inside && enabled {

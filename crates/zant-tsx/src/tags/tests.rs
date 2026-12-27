@@ -123,15 +123,15 @@ fn enum_spellings_are_ordered_and_deduplicated() {
 
 // ── generated table (`crates/zant-tsx/src/ui_tags/`) ─────────────────
 
-/// The pinned size of the table: 40 tags / 505 props / 854 spellings / 48
+/// The pinned size of the table: 41 tags / 513 props / 854 spellings / 48
 /// theme fields / 10 skipped. Whoever moves a composite / markdown / pdf
 /// builder out of the generator's `pending.rs` (or adds a tag) also
 /// updates these counts.
 #[test]
 fn the_generated_table_has_the_pinned_counts() {
     let tags = native_all();
-    assert_eq!(40, tags.len());
-    assert_eq!(505, tags.iter().map(|tag| tag.props.len()).sum::<usize>());
+    assert_eq!(41, tags.len());
+    assert_eq!(513, tags.iter().map(|tag| tag.props.len()).sum::<usize>());
     assert_eq!(
         854,
         tags.iter()
@@ -163,6 +163,7 @@ fn the_generated_table_keeps_the_ui_declaration_order() {
             "Link",
             "Input",
             "Checkbox",
+            "Slider",
             "Switch",
             "RadioGroup",
             "Tabs",

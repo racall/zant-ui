@@ -50,6 +50,8 @@ pub struct Tree {
     pub now_ms: i64,
     /// Layout transitions may start (off for the frame of a window resize).
     pub flip_enabled: bool,
+    /// Scrolling translated nodes without triggering a layout pass.
+    pub scrolled_since_layout: bool,
     pub root: NodeId,
     pub focused: Option<NodeId>,
     /// The last input was the keyboard, so focus changes show a focus ring on
@@ -69,6 +71,7 @@ impl Tree {
     pub fn init(theme: Theme) -> Tree {
         let mut tree = Tree {
             nodes: Vec::new(),
+            scrolled_since_layout: false,
             free_ids: Vec::new(),
             animating: Vec::new(),
             now_ms: 0,

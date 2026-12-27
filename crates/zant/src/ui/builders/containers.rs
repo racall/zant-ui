@@ -56,7 +56,7 @@ pub fn divider(options: DividerOptions) -> Node {
     })
 }
 
-/// `ui::tag`: an antd tag: a 12 px label on the secondary fill, radius 4.
+/// `ui::tag`: an antd tag: a 12 px label on the secondary fill, small radius.
 pub fn tag(options: TagOptions) -> Node {
     let theme = current_theme();
     let children = vec![text(
@@ -80,7 +80,7 @@ pub fn tag(options: TagOptions) -> Node {
         },
         visual: Visual {
             background: Some(options.background.unwrap_or(theme.color_fill_secondary)),
-            radius: 4.0,
+            radius: theme.border_radius_sm,
             ..Visual::default()
         },
         children,
@@ -153,7 +153,8 @@ pub fn card(options: CardOptions) -> Node {
                 None
             },
             border_width: if options.bordered { 1.0 } else { 0.0 },
-            radius: 10.0,
+            // Preserve the existing 10 px card minimum for Ant.
+            radius: theme.border_radius_lg.max(10.0),
             ..Visual::default()
         },
         children,

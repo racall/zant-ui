@@ -21,9 +21,10 @@ pub mod portals;
 pub mod styled;
 
 pub use actions::{
-    Action, ActionCx, BoolAction, IndexAction, InputKeyAction, KeyAction, PointerAction,
-    PointerInfo, PointerPhase, RangeAction, TextAction, action, bool_action, call, call_bool,
-    call_index, call_range, call_text, index_action, range_action, text_action,
+    Action, ActionCx, BoolAction, IndexAction, InputKeyAction, KeyAction, NumberAction,
+    PointerAction, PointerInfo, PointerPhase, RangeAction, TextAction, action, bool_action, call,
+    call_bool, call_index, call_range, call_text, index_action, number_action, range_action,
+    text_action,
 };
 pub use app::{App, RunOptions, run};
 #[cfg(feature = "pdf")]
@@ -31,7 +32,8 @@ pub use builders::pdf_preview;
 pub use builders::{
     alert, avatar, button, card, checkbox, clickable, column, dismiss_layer, divider, gauge,
     heading, icon, icon_button, image, input, line_chart, link, paragraph, pointer_area, progress,
-    radio_group, rich_text, row, select, space, r#switch, tabs, tag, text, title, tooltip, vector,
+    radio_group, rich_text, row, select, slider, space, r#switch, tabs, tag, text, title, tooltip,
+    vector,
 };
 pub use commands::{
     Command, CommandKind, MAX_COMMANDS, focus, queue_command_for, requeue_command,
@@ -57,8 +59,8 @@ pub use options::{
     ClickableOptions, DismissLayerOptions, DividerOptions, GaugeOptions, HeadingOptions,
     IconButtonOptions, IconOptions, ImageOptions, InputOptions, LineChartOptions, LinkOptions,
     MemoOptions, ParagraphOptions, PdfOptions, PointerAreaOptions, ProgressOptions,
-    RadioGroupOptions, RadioOption, RichTextOptions, SelectOptions, SpaceOptions, TabItem,
-    TabsOptions, TagOptions, TextOptions, ToggleOptions, TooltipOptions, VectorOptions,
+    RadioGroupOptions, RadioOption, RichTextOptions, SelectOptions, SliderOptions, SpaceOptions,
+    TabItem, TabsOptions, TagOptions, TextOptions, ToggleOptions, TooltipOptions, VectorOptions,
 };
 pub use styled::{Style, inset, inset_xy, styled};
 

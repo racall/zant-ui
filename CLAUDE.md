@@ -4,11 +4,13 @@
 
 ## ★ 最高优先级：设计规范 [DESIGN.md](DESIGN.md)
 
-## 项目每个文件代码行数一定要控制在500行左右，要尽量工程化，模块化
-## 这是一个框架，框架中每一个功能都要符合框架应该有的通用性，可复用性，让使用这个框架的开发者开发起来更顺手
+Zant UI 面向 Codex / Claude Code 等 AI 编程工具。默认遵循 Apple HIG 和
+[apple-design-and-animation](.claude/skills/apple-design-and-animation/SKILL.md)，保留 Ant 兼容预设。
+框架功能应通用、可复用，单个代码文件不超过 500 行。通用 Skill 原样同步，不改写其内容。
+TSX 以生成的 `zant.d.ts` 为准，使用原生组件和 `useTheme()`，禁止引入 DOM、div 或 Web CSS。
 
 所有界面与交互的设计、实现和评审都**必须**遵循同目录的 [DESIGN.md](DESIGN.md)（UI/UX 设计指导原则）。
-它的优先级高于本文件中的其他所有条目；与其他约定（包括 antd 风格规范）冲突时以 DESIGN.md 为准。
+它的优先级高于本文件中的其他所有条目；与其他约定冲突时以 DESIGN.md 为准。
 改动界面前先读它；完成后按其第 6 条检查不同窗口尺寸、浅/深色主题和各交互状态。
 
 ## 快速上下文
@@ -22,7 +24,7 @@
 - 组件：`crates/zant/src/components/`；样式统一入口：`ui::styled`（TSX 用组件自带属性 + style）。
 - TSX 编译器：`crates/zant-tsx/`（tags / codegen / d.ts 生成）；TSX 运行时：`crates/zant/src/tsx/`。
 - 脚手架：`crates/zant-cli/`；模板：`scaffold/template-ts/`；应用构建辅助：`crates/zant-build/`。
-- 测试：`cargo test --workspace`（macOS 与 Windows 都要过；含 remend 522 条、mhchem 823 条上游用例）。
+- 测试：`./scripts/cargo.sh test --workspace`（macOS 与 Windows 都要过；含 remend 522 条、mhchem 823 条上游用例）。
   沙箱里用 `./scripts/cargo.sh test --workspace`。
 - 质量门：`./scripts/cargo.sh clippy --workspace --all-targets -- -D warnings`、`fmt --all -- --check`。
 - Windows：测试机见 `AGENTS.md`「跨平台规范」；`scripts/win/` 同步、远程构建、桌面冒烟测试。
@@ -75,10 +77,10 @@
 
 ## 改动原则
 
-0. **所有组件风格参考 Ant Design (antd 5)**：尺寸、圆角、间距、颜色 token、阴影和
-   悬停/按下/禁用状态都按 antd 规范实现，浅色/深色都要正确；图标用 Zant 图标集（`Icon`），
-   弹出菜单用 `DropdownMenu` + `DismissLayer`。详见 `AGENTS.md`「组件与样式规范」。
-   每个组件的状态变化都要有 antd 风格的细腻过渡（`docs/motion.md`）；动画帧只重绘不重建。
+0. 默认使用 Apple 语义主题（`theme.json` 的 `apple`），既有项目未指定预设时继续使用 Ant Design 5。
+   画布、内容和浮层分层，圆角用主题 token，嵌套用 `concentric_radius`。图标用 `Icon`，
+   菜单用 `DropdownMenu` + `DismissLayer`。连续手势使用 Rust `AppleSpring`，动画帧只重绘。
+   详见 [主题](docs/theme.md) 与 [动效](docs/motion.md)。
    通用组件（模态框、快捷键列表、菜单…）一律放进 Zant UI（`crates/zant/src/components/` + `ui::*` 导出），
    应用里只写业务数据；应用缺通用组件时先补框架。
 
@@ -86,7 +88,7 @@
 2. 保持状态单一来源：props 向下，事件向上。
 3. 新组件必须是 `fn(props) -> ui::Node`（TSX 是函数组件），不依赖平台细节。
 4. 新增外观属性要真正被 paint 使用；不要只加字段不渲染。
-5. 改布局/渲染后补测试，并运行 `cargo test --workspace`。
+5. 改布局/渲染后补测试，并运行 `./scripts/cargo.sh test --workspace`。
 6. 不提交密钥、证书、token、真实签名身份或本机绝对路径；Windows 测试机的地址只写在
    不提交的 `scripts/win/.env` 里。
 7. 提交前运行 `./scripts/cargo.sh fmt --all`、`clippy` 与 `git diff` 检查；不要提交 `target/`、

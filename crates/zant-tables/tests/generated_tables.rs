@@ -83,14 +83,14 @@ fn the_tag_generator_is_deterministic() {
         "two runs must be identical"
     );
     // one file per tag, plus mod / icons / theme / skipped
-    assert_eq!(first_files.len(), 40 + 4);
+    assert_eq!(first_files.len(), 41 + 4);
     let module = &first_files
         .iter()
         .find(|(name, _)| name == "mod.rs")
         .expect("mod.rs")
         .1;
     assert!(
-        module.contains("40 tags, 505 props, 854 spellings"),
+        module.contains("41 tags, 513 props, 854 spellings"),
         "the generated header records the table counts"
     );
 }

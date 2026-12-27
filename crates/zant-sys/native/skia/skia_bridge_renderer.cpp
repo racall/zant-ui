@@ -69,6 +69,7 @@ ZantRenderer *zant_renderer_create_raster(int pixel_width, int pixel_height) {
 void zant_renderer_destroy(ZantRenderer *renderer) {
     if (!renderer) return;
     renderer->canvas.canvas = nullptr;
+    renderer->canvas.scratch.reset();
     renderer->surface.reset();
     renderer->gpu_surface.reset();
     if (renderer->gpu) zant_platform::gpu_destroy(renderer);

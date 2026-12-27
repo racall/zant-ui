@@ -114,14 +114,16 @@ fn copy_tree(
         let name = entry.file_name();
         let name = name.to_string_lossy();
         // app.config.json is written by create after validating all options.
-        if name == "app.config.json" {
+        if substitute && name == "app.config.json" {
             continue;
         }
         let from = source.join(&*name);
         let to = dest.join(&*name);
         let file_type = entry.file_type()?;
         if file_type.is_dir() {
-            let text = substitute && name != "assets";
+            // Ship skill references and scripts byte-for-byte, including any
+            // text that happens to match an application placeholder.
+            let text = substitute && !matches!(name.as_ref(), "assets" | ".agents" | ".claude");
             copy_tree(&from, &to, options, text)?;
         } else if file_type.is_file() {
             let data = crate::read_file(&from)?;
@@ -339,6 +341,45 @@ mod tests {
         assert!(app.contains("My \\\"App\\\""), "{app}");
         assert!(app.contains("top: 56"), "{app}");
         assert_no_placeholders(&target);
+    }
+
+    #[test]
+    fn new_projects_ship_apple_theme_and_both_original_skill_trees() {
+        fn compare_tree(source: &Path, copy: &Path) {
+            let entries = |dir: &Path| {
+                let mut names: Vec<_> = std::fs::read_dir(dir)
+                    .unwrap()
+                    .map(|entry| entry.unwrap().file_name())
+                    .collect();
+                names.sort();
+                names
+            };
+            let names = entries(source);
+            assert_eq!(names, entries(copy), "{}", copy.display());
+            for name in names {
+                let from = source.join(&name);
+                let to = copy.join(name);
+                if from.is_dir() {
+                    compare_tree(&from, &to);
+                } else {
+                    assert!(
+                        std::fs::read(from).unwrap() == std::fs::read(&to).unwrap(),
+                        "{}",
+                        to.display()
+                    );
+                }
+            }
+        }
+        let target = temp_dir("apple-scaffold");
+        write(&options(&target)).unwrap();
+        let json = std::fs::read_to_string(target.join("theme.json")).unwrap();
+        let theme = zant_build::theme::parse(&json).unwrap();
+        assert!(theme.apple && theme.dark.is_none());
+        let skill = "skills/apple-design-and-animation";
+        let original = Path::new(&repo_root()).join(".agents").join(skill);
+        for agent in [".agents", ".claude"] {
+            compare_tree(&original, &target.join(agent).join(skill));
+        }
     }
 
     #[test]

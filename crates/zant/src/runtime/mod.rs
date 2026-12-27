@@ -348,6 +348,7 @@ impl Runtime {
     /// Rebuilds the `ui::key_bounds` snapshot from the laid-out tree (called
     /// after every layout).
     pub fn refresh_key_bounds(&mut self) {
+        self.tree.scrolled_since_layout = false;
         let mut bounds = self.key_bounds.borrow_mut();
         bounds.clear();
         for node in &self.tree.nodes {

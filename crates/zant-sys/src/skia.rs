@@ -162,6 +162,27 @@ unsafe extern "C" {
         path: *const ::std::os::raw::c_char,
     );
 }
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct ZantGlassStats {
+    pub ready: bool,
+    pub allocations: u32,
+    pub passes: u32,
+}
+unsafe extern "C" {
+    pub fn zant_canvas_glass_stats(canvas: *const ZantCanvas) -> ZantGlassStats;
+}
+unsafe extern "C" {
+    pub fn zant_canvas_glass(
+        canvas: *mut ZantCanvas,
+        bounds: ZantRect,
+        radius: f32,
+        lift: f32,
+        lip: bool,
+        frost: f32,
+        solid: u32,
+    ) -> bool;
+}
 unsafe extern "C" {
     pub fn zant_canvas_save(canvas: *mut ZantCanvas);
 }

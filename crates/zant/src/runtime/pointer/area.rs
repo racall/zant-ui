@@ -81,6 +81,8 @@ impl Runtime {
             return;
         };
         self.pointer_capture = None;
-        self.send_pointer(id, PointerPhase::Up, p, 0.0, 0.0);
+        if !self.cancel_control_drag(id) {
+            self.send_pointer(id, PointerPhase::Up, p, 0.0, 0.0);
+        }
     }
 }

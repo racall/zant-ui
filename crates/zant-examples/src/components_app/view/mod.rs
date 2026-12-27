@@ -47,6 +47,7 @@ fn section(title: &str, children: Vec<ui::Node>) -> ui::Node {
 fn row(gap: f32, children: Vec<ui::Node>) -> ui::Node {
     ui::row(BoxOptions {
         gap,
+        wrap: flex::Wrap::Wrap,
         align_items: flex::Align::Center,
         children,
         ..Default::default()
@@ -136,29 +137,38 @@ pub(crate) fn render(app: &mut ComponentsApp) -> ui::Node {
                     ),
                 ],
             ),
-            ui::row(BoxOptions {
-                gap: 16.0,
-                align_items: flex::Align::Start,
-                children: vec![
-                    ui::column(BoxOptions {
-                        grow: 1.0,
-                        basis: Some(0.0),
-                        gap: 16.0,
-                        align_items: flex::Align::Stretch,
-                        children: vec![buttons, form, nav],
-                        ..Default::default()
-                    }),
-                    ui::column(BoxOptions {
-                        grow: 1.0,
-                        basis: Some(0.0),
-                        gap: 16.0,
-                        align_items: flex::Align::Stretch,
-                        children: vec![display, feedback, interaction],
-                        ..Default::default()
-                    }),
-                ],
-                ..Default::default()
-            }),
+            if app.stacked {
+                ui::column(BoxOptions {
+                    gap: 16.0,
+                    align_items: flex::Align::Stretch,
+                    children: vec![buttons, form, nav, display, feedback, interaction],
+                    ..Default::default()
+                })
+            } else {
+                ui::row(BoxOptions {
+                    gap: 16.0,
+                    align_items: flex::Align::Start,
+                    children: vec![
+                        ui::column(BoxOptions {
+                            grow: 1.0,
+                            basis: Some(0.0),
+                            gap: 16.0,
+                            align_items: flex::Align::Stretch,
+                            children: vec![buttons, form, nav],
+                            ..Default::default()
+                        }),
+                        ui::column(BoxOptions {
+                            grow: 1.0,
+                            basis: Some(0.0),
+                            gap: 16.0,
+                            align_items: flex::Align::Stretch,
+                            children: vec![display, feedback, interaction],
+                            ..Default::default()
+                        }),
+                    ],
+                    ..Default::default()
+                })
+            },
             documents,
         ],
         ..Default::default()

@@ -202,6 +202,12 @@ pub(super) fn forwarded_callback(
     Ok(callback_info(g, ty).map(|entry| (ty, entry)))
 }
 
+// Ordinary numeric callback props retain their Rc<dyn Fn> ABI. Adapt the
+// existing Rc only at the native Slider boundary.
+fn matches_event(params: &[Type], kind: tags::Kind) -> bool {
+    action_kind(params) == Some(kind) || (kind == tags::Kind::NumberAction && params == [Type::F64])
+}
+
 /// Whether `e` is this component's callback prop (`on_save` or
 /// `props.on_save`) with the signature of the ui event `kind`.
 pub fn forwarded_prop(
@@ -221,7 +227,7 @@ pub fn forwarded_prop(
              (`onClick={onClose}` on a built-in element); call it instead: `() => onClose?.()`",
         );
     }
-    if action_kind(&entry.params) != Some(kind) {
+    if !matches_event(&entry.params, kind) {
         return fail(
             g,
             loc,
@@ -246,7 +252,7 @@ pub fn optional_forwarded_prop(
     if model::optional_child(g, ty).is_none() {
         return Ok(false);
     }
-    if action_kind(&entry.params) != Some(kind) {
+    if !matches_event(&entry.params, kind) {
         return fail(
             g,
             loc,
@@ -278,6 +284,7 @@ pub fn forwarded_action_value(
             "ui::BoolAction::new({{\n    let callback = {};\n    move |cx, checked| callback.call(cx, checked)\n}})",
             callee.code
         ),
+        tags::Kind::NumberAction => format!("ui::NumberAction::from({})", callee.code),
         tags::Kind::IndexAction => format!(
             "ui::IndexAction::new({{\n    let callback = {};\n    move |cx, index| callback.call(cx, index)\n}})",
             callee.code

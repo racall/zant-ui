@@ -45,6 +45,23 @@ click checkbox
 expect [event] checkbox true
 click switch
 expect [event] switch true
+# The keyed switch includes its label. Drag the handle on the leftmost 40pt track.
+wait 400
+dragspan switch 0.32 0.5 0.10 0.5
+expect [event] switch false
+click slider
+expect [event] slider 50
+key right
+expect [event] slider 55
+wait 350
+dragspan slider 0.55 0.5 0.78 0.5
+expect [event] slider 80
+wait 350
+dragspan slider 0.78 0.5 1.08 0.5
+expect [event] slider 100
+wait 350
+dragspan slider 0.96 0.5 -0.08 0.5
+expect [event] slider 0
 # Radio child keys: ui/builders/choice.rs, base=radio and option indexes 0..2.
 click radio-1
 expect [event] radio 1
@@ -59,6 +76,9 @@ expect [event] select 2
 # Segmented hit keys are generated in components/segmented.rs.
 click segmented-2-hit
 expect [event] segmented 2
+wait 400
+dragspan segmented 0.83 0.5 0.17 0.5
+expect [event] segmented 0
 click tabs-1
 expect [event] tab 1
 shot 06-nav
@@ -97,7 +117,7 @@ shot 09-message
 present message
 wait 3200
 absent message
-# PointerArea is the slider-like interaction in this example.
+# Also exercise generic pointer capture independently of Slider.
 reveal track
 dragspan track 0.083333 0.5 0.958333 0.5
 expect [event] pointer up
@@ -143,9 +163,7 @@ expect [event] dark false
 # Bring both columns back to their initial scroll position.
 scrollat 8 400 -100
 wait 300
-# Reset switch and tab to known values before the repeated memory cycle.
-click switch
-expect [event] switch false
+# Switch was dragged off above. Reset the tab before the memory cycle.
 click tabs-0
 expect [event] tab 0
 away

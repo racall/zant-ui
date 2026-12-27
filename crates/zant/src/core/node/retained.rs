@@ -13,6 +13,7 @@ pub enum NodeData {
     Text(TextData),
     Button(ButtonData),
     Input(InputData),
+    Slider(crate::components::slider::SliderData),
     Toggle(ToggleData),
     Image(ImageData),
     Select(SelectData),
@@ -28,6 +29,7 @@ impl NodeData {
             NodeData::Text(_) => NodeKind::Text,
             NodeData::Button(_) => NodeKind::Button,
             NodeData::Input(_) => NodeKind::Input,
+            NodeData::Slider(_) => NodeKind::Slider,
             NodeData::Toggle(_) => NodeKind::Toggle,
             NodeData::Image(_) => NodeKind::Image,
             NodeData::Select(_) => NodeKind::Select,
@@ -130,6 +132,7 @@ impl RetainedNode {
         match &self.data {
             NodeData::Button(_)
             | NodeData::Input(_)
+            | NodeData::Slider(_)
             | NodeData::Toggle(_)
             | NodeData::Select(_) => true,
             NodeData::RichText(data) => data.link_action.is_some() && data.has_links(),

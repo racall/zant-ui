@@ -173,6 +173,7 @@ pub(super) fn feedback(app: &mut ComponentsApp) -> ui::Node {
                 ..Default::default()
             }),
             ui::row(BoxOptions {
+                wrap: flex::Wrap::Wrap,
                 gap: 8.0,
                 children: vec![
                     ui::button(ButtonOptions {

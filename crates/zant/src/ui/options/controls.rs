@@ -277,3 +277,31 @@ impl Default for IconButtonOptions {
         }
     }
 }
+
+/// A bounded horizontal slider. Non-positive step selects continuous values.
+#[derive(Clone, zant_macros::TsxProps)]
+pub struct SliderOptions {
+    pub key: Option<Str>,
+    pub value: f32,
+    pub min: f32,
+    pub max: f32,
+    pub step: f32,
+    pub disabled: bool,
+    pub width: Option<f32>,
+    pub on_change: Option<NumberAction>,
+}
+
+impl Default for SliderOptions {
+    fn default() -> Self {
+        Self {
+            key: None,
+            value: 0.0,
+            min: 0.0,
+            max: 100.0,
+            step: 1.0,
+            disabled: false,
+            width: None,
+            on_change: None,
+        }
+    }
+}

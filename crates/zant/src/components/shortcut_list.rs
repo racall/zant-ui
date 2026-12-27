@@ -142,6 +142,7 @@ pub fn shortcut_list(o: ShortcutListOptions) -> Node {
         .map(|children| {
             column(BoxOptions {
                 width: Some(o.column_width),
+                shrink: 1.0,
                 align_items: flex::Align::Stretch,
                 children,
                 ..Default::default()
@@ -151,6 +152,8 @@ pub fn shortcut_list(o: ShortcutListOptions) -> Node {
     row(BoxOptions {
         key: Some(o.key),
         gap: o.column_gap,
+        row_gap: Some(14.0),
+        wrap: flex::Wrap::Wrap,
         align_items: flex::Align::Start,
         children: columns,
         ..Default::default()

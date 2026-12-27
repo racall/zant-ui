@@ -244,2042 +244,249 @@ declare module "zant" {
   export function List<T>(props: ListProps<T>): JSX.Element;
 
   export interface Theme {
-    colorPrimary: number;
-    colorPrimaryHover: number;
-    colorPrimaryActive: number;
-    colorPrimaryBg: number;
-    colorText: number;
-    colorTextSecondary: number;
-    colorTextDisabled: number;
-    colorTextLight: number;
-    colorBgBase: number;
-    colorBgContainer: number;
-    colorBgElevated: number;
-    colorBgLayout: number;
-    colorFill: number;
-    colorFillSecondary: number;
-    colorFillTertiary: number;
-    colorFillQuaternary: number;
-    colorBorder: number;
-    colorBorderSecondary: number;
-    colorSplit: number;
-    colorSuccess: number;
-    colorWarning: number;
-    colorError: number;
-    colorErrorHover: number;
-    colorErrorActive: number;
-    colorSuccessBg: number;
-    colorSuccessText: number;
-    colorWarningBg: number;
-    colorWarningText: number;
-    colorErrorBg: number;
-    colorErrorText: number;
-    borderRadius: number;
-    borderRadiusSm: number;
-    borderRadiusLg: number;
-    fontSize: number;
-    fontSizeSm: number;
-    fontSizeLg: number;
-    controlHeight: number;
-    controlHeightSm: number;
-    controlHeightLg: number;
-    padding: number;
-    paddingSm: number;
-    paddingLg: number;
-    motionDurationFast: number;
-    motionDurationMid: number;
-    motionDurationSlow: number;
-    controlPaddingHorizontal: number;
-    controlPaddingHorizontalSm: number;
-    controlPaddingHorizontalLg: number;
+
+    colorPrimary: number; colorPrimaryHover: number; colorPrimaryActive: number; colorPrimaryBg: number;
+    colorText: number; colorTextSecondary: number; colorTextDisabled: number; colorTextLight: number;
+    colorBgBase: number; colorBgContainer: number; colorBgElevated: number; colorBgLayout: number;
+    colorFill: number; colorFillSecondary: number; colorFillTertiary: number; colorFillQuaternary: number;
+    colorBorder: number; colorBorderSecondary: number; colorSplit: number; colorSuccess: number;
+    colorWarning: number; colorError: number; colorErrorHover: number; colorErrorActive: number;
+    colorSuccessBg: number; colorSuccessText: number; colorWarningBg: number; colorWarningText: number;
+    colorErrorBg: number; colorErrorText: number; borderRadius: number; borderRadiusSm: number;
+    borderRadiusLg: number; fontSize: number; fontSizeSm: number; fontSizeLg: number;
+    controlHeight: number; controlHeightSm: number; controlHeightLg: number; padding: number;
+    paddingSm: number; paddingLg: number; motionDurationFast: number; motionDurationMid: number;
+    motionDurationSlow: number; controlPaddingHorizontal: number; controlPaddingHorizontalSm: number; controlPaddingHorizontalLg: number;
   }
 
-  export interface ColumnProps {
-    key?: string | number;
-    gap?: number;
-    rowGap?: number;
-    columnGap?: number;
-    wrap?: "nowrap"
-      | "wrap"
-      | "wrap_reverse"
-      | "wrap-reverse"
-      | "wrapReverse";
-    alignContent?: "start"
-      | "center"
-      | "end"
-      | "space_between"
-      | "space-between"
-      | "spaceBetween"
-      | "space_around"
-      | "space-around"
-      | "spaceAround"
-      | "stretch"
-      | "flex-start"
-      | "flex-end";
-    alignSelf?: "auto"
-      | "start"
-      | "center"
-      | "end"
-      | "stretch"
-      | "flex-start"
-      | "flex-end";
-    order?: number;
-    padding?: Edges;
-    margin?: Edges;
-    justify?: "start"
-      | "center"
-      | "end"
-      | "space_between"
-      | "space-between"
-      | "spaceBetween"
-      | "space_around"
-      | "space-around"
-      | "spaceAround"
-      | "space_evenly"
-      | "space-evenly"
-      | "spaceEvenly"
-      | "flex-start"
-      | "flex-end";
-    justifyContent?: "start"
-      | "center"
-      | "end"
-      | "space_between"
-      | "space-between"
-      | "spaceBetween"
-      | "space_around"
-      | "space-around"
-      | "spaceAround"
-      | "space_evenly"
-      | "space-evenly"
-      | "spaceEvenly"
-      | "flex-start"
-      | "flex-end";
-    alignItems?: "start"
-      | "center"
-      | "end"
-      | "stretch"
-      | "flex-start"
-      | "flex-end";
-    flexDirection?: "row"
-      | "column";
-    width?: number | `${number}%`;
-    height?: number | `${number}%`;
-    widthPercent?: number;
-    heightPercent?: number;
-    absolute?: boolean;
-    top?: number;
-    right?: number;
-    bottom?: number;
-    left?: number;
-    minWidth?: number;
-    minHeight?: number;
-    maxWidth?: number;
-    maxHeight?: number;
-    grow?: number;
-    shrink?: number;
-    basis?: number;
-    background?: Color;
-    borderColor?: Color;
-    borderWidth?: number;
-    radius?: number;
-    clip?: boolean;
-    scroll?: boolean;
-    blockPointer?: boolean;
-    selectable?: boolean;
-    unselectable?: boolean;
-    hoverBackground?: Color;
-    hoverBorderColor?: Color;
-    focusScope?: boolean;
-    showOnHover?: boolean;
-    onResize?: () => void;
-    motion?: "none"
-      | "fade"
-      | "zoom_big"
-      | "zoom-big"
-      | "zoomBig"
-      | "zoom_big_fast"
-      | "zoom-big-fast"
-      | "zoomBigFast"
-      | "slide_up"
-      | "slide-up"
-      | "slideUp"
-      | "slide_down"
-      | "slide-down"
-      | "slideDown"
-      | "move_up"
-      | "move-up"
-      | "moveUp";
-    motionOrigin?: "top_left"
-      | "top-left"
-      | "topLeft"
-      | "top"
-      | "top_right"
-      | "top-right"
-      | "topRight"
-      | "left"
-      | "center"
-      | "right"
-      | "bottom_left"
-      | "bottom-left"
-      | "bottomLeft"
-      | "bottom"
-      | "bottom_right"
-      | "bottom-right"
-      | "bottomRight";
-    layoutTransition?: boolean;
-    paddingHorizontal?: Edges;
-    paddingVertical?: Edges;
-    paddingTop?: Edges;
-    paddingRight?: Edges;
-    paddingBottom?: Edges;
-    paddingLeft?: Edges;
-    marginHorizontal?: Edges;
-    marginVertical?: Edges;
-    marginTop?: Edges;
-    marginRight?: Edges;
-    marginBottom?: Edges;
-    marginLeft?: Edges;
-    flex?: number;
-    flexGrow?: number;
-    flexShrink?: number;
-    flexBasis?: number;
-    flexWrap?: "nowrap"
-      | "wrap"
-      | "wrap_reverse"
-      | "wrap-reverse"
-      | "wrapReverse";
-    position?: "absolute"
-      | "relative";
-    overflow?: "hidden"
-      | "scroll"
-      | "visible";
-    backgroundColor?: Color;
-    borderRadius?: number;
-    children?: Children;
-    style?: Partial<Omit<ColumnProps, "style" | "key" | "children">>;
-  }
+  type IconName =
+    | "none" | "menu" | "list" | "search" | "eye" | "eye_off" | "eye-off" | "eyeOff" | "more" | "more_vertical"
+    | "more-vertical" | "moreVertical" | "close" | "plus" | "minus" | "check" | "chevron_down" | "chevron-down" | "chevronDown" | "chevron_up"
+    | "chevron-up" | "chevronUp" | "chevron_left" | "chevron-left" | "chevronLeft" | "chevron_right" | "chevron-right" | "chevronRight" | "arrow_down" | "arrow-down"
+    | "arrowDown" | "arrow_up" | "arrow-up" | "arrowUp" | "file" | "file_text" | "file-text" | "fileText" | "folder" | "save"
+    | "copy" | "download" | "upload" | "link" | "external_link" | "external-link" | "externalLink" | "pencil" | "trash" | "undo"
+    | "redo" | "refresh" | "settings" | "sun" | "moon" | "columns" | "keyboard" | "book_open" | "book-open" | "bookOpen"
+    | "maximize" | "minimize" | "focus" | "type_size" | "type-size" | "typeSize" | "heading" | "bold" | "italic" | "strikethrough"
+    | "code" | "code_block" | "code-block" | "codeBlock" | "quote" | "list_bullet" | "list-bullet" | "listBullet" | "list_ordered" | "list-ordered"
+    | "listOrdered" | "list_checks" | "list-checks" | "listChecks" | "table" | "sigma" | "image" | "minus_rule" | "minus-rule" | "minusRule"
+    | "window_minimize" | "window-minimize" | "windowMinimize" | "window_maximize" | "window-maximize" | "windowMaximize" | "window_restore" | "window-restore" | "windowRestore" | "window_close"
+    | "window-close" | "windowClose" | "info" | "alert" | "lightbulb" | "clipboard" | "monitor" | "wifi" | "wifi_off" | "wifi-off"
+    | "wifiOff" | "clock" | "power";
+  export interface ColumnProps { key?: string | number; gap?: number; rowGap?: number; columnGap?: number; wrap?: "nowrap" | "wrap" | "wrap_reverse" | "wrap-reverse"
+    | "wrapReverse"; alignContent?: "start" | "center" | "end" | "space_between" | "space-between" | "spaceBetween" | "space_around" | "space-around" | "spaceAround" | "stretch"
+    | "flex-start" | "flex-end"; alignSelf?: "auto" | "start" | "center" | "end" | "stretch" | "flex-start" | "flex-end"; order?: number; padding?: Edges; margin?: Edges;
+    justify?: "start" | "center" | "end" | "space_between" | "space-between" | "spaceBetween" | "space_around" | "space-around" | "spaceAround" | "space_evenly" | "space-evenly"
+    | "spaceEvenly" | "flex-start" | "flex-end"; justifyContent?: "start" | "center" | "end" | "space_between" | "space-between" | "spaceBetween" | "space_around"
+    | "space-around" | "spaceAround" | "space_evenly" | "space-evenly" | "spaceEvenly" | "flex-start" | "flex-end"; alignItems?: "start" | "center" | "end" | "stretch"
+    | "flex-start" | "flex-end"; flexDirection?: "row" | "column"; width?: number | `${number}%`; height?: number | `${number}%`; widthPercent?: number; heightPercent?: number;
+    absolute?: boolean; top?: number; right?: number; bottom?: number; left?: number; minWidth?: number; minHeight?: number; maxWidth?: number; maxHeight?: number;
+    grow?: number; shrink?: number; basis?: number; background?: Color; borderColor?: Color; borderWidth?: number; radius?: number; clip?: boolean; scroll?: boolean;
+    blockPointer?: boolean; selectable?: boolean; unselectable?: boolean; hoverBackground?: Color; hoverBorderColor?: Color; focusScope?: boolean; showOnHover?: boolean;
+    onResize?: () => void; motion?: "none" | "fade" | "zoom_big" | "zoom-big" | "zoomBig" | "zoom_big_fast" | "zoom-big-fast" | "zoomBigFast" | "slide_up" | "slide-up"
+    | "slideUp" | "slide_down" | "slide-down" | "slideDown" | "move_up" | "move-up" | "moveUp"; motionOrigin?: "top_left" | "top-left" | "topLeft" | "top" | "top_right"
+    | "top-right" | "topRight" | "left" | "center" | "right" | "bottom_left" | "bottom-left" | "bottomLeft" | "bottom" | "bottom_right" | "bottom-right" | "bottomRight";
+    layoutTransition?: boolean; paddingHorizontal?: Edges; paddingVertical?: Edges; paddingTop?: Edges; paddingRight?: Edges; paddingBottom?: Edges; paddingLeft?: Edges;
+    marginHorizontal?: Edges; marginVertical?: Edges; marginTop?: Edges; marginRight?: Edges; marginBottom?: Edges; marginLeft?: Edges; flex?: number; flexGrow?: number;
+    flexShrink?: number; flexBasis?: number; flexWrap?: "nowrap" | "wrap" | "wrap_reverse" | "wrap-reverse" | "wrapReverse"; position?: "absolute" | "relative";
+    overflow?: "hidden" | "scroll" | "visible"; backgroundColor?: Color; borderRadius?: number; children?: Children;
+    style?: Partial<Omit<ColumnProps, "style" | "key" | "children">>; }
   export function Column(props: ColumnProps): JSX.Element;
-
-  export interface RowProps {
-    key?: string | number;
-    gap?: number;
-    rowGap?: number;
-    columnGap?: number;
-    wrap?: "nowrap"
-      | "wrap"
-      | "wrap_reverse"
-      | "wrap-reverse"
-      | "wrapReverse";
-    alignContent?: "start"
-      | "center"
-      | "end"
-      | "space_between"
-      | "space-between"
-      | "spaceBetween"
-      | "space_around"
-      | "space-around"
-      | "spaceAround"
-      | "stretch"
-      | "flex-start"
-      | "flex-end";
-    alignSelf?: "auto"
-      | "start"
-      | "center"
-      | "end"
-      | "stretch"
-      | "flex-start"
-      | "flex-end";
-    order?: number;
-    padding?: Edges;
-    margin?: Edges;
-    justify?: "start"
-      | "center"
-      | "end"
-      | "space_between"
-      | "space-between"
-      | "spaceBetween"
-      | "space_around"
-      | "space-around"
-      | "spaceAround"
-      | "space_evenly"
-      | "space-evenly"
-      | "spaceEvenly"
-      | "flex-start"
-      | "flex-end";
-    justifyContent?: "start"
-      | "center"
-      | "end"
-      | "space_between"
-      | "space-between"
-      | "spaceBetween"
-      | "space_around"
-      | "space-around"
-      | "spaceAround"
-      | "space_evenly"
-      | "space-evenly"
-      | "spaceEvenly"
-      | "flex-start"
-      | "flex-end";
-    alignItems?: "start"
-      | "center"
-      | "end"
-      | "stretch"
-      | "flex-start"
-      | "flex-end";
-    flexDirection?: "row"
-      | "column";
-    width?: number | `${number}%`;
-    height?: number | `${number}%`;
-    widthPercent?: number;
-    heightPercent?: number;
-    absolute?: boolean;
-    top?: number;
-    right?: number;
-    bottom?: number;
-    left?: number;
-    minWidth?: number;
-    minHeight?: number;
-    maxWidth?: number;
-    maxHeight?: number;
-    grow?: number;
-    shrink?: number;
-    basis?: number;
-    background?: Color;
-    borderColor?: Color;
-    borderWidth?: number;
-    radius?: number;
-    clip?: boolean;
-    scroll?: boolean;
-    blockPointer?: boolean;
-    selectable?: boolean;
-    unselectable?: boolean;
-    hoverBackground?: Color;
-    hoverBorderColor?: Color;
-    focusScope?: boolean;
-    showOnHover?: boolean;
-    onResize?: () => void;
-    motion?: "none"
-      | "fade"
-      | "zoom_big"
-      | "zoom-big"
-      | "zoomBig"
-      | "zoom_big_fast"
-      | "zoom-big-fast"
-      | "zoomBigFast"
-      | "slide_up"
-      | "slide-up"
-      | "slideUp"
-      | "slide_down"
-      | "slide-down"
-      | "slideDown"
-      | "move_up"
-      | "move-up"
-      | "moveUp";
-    motionOrigin?: "top_left"
-      | "top-left"
-      | "topLeft"
-      | "top"
-      | "top_right"
-      | "top-right"
-      | "topRight"
-      | "left"
-      | "center"
-      | "right"
-      | "bottom_left"
-      | "bottom-left"
-      | "bottomLeft"
-      | "bottom"
-      | "bottom_right"
-      | "bottom-right"
-      | "bottomRight";
-    layoutTransition?: boolean;
-    paddingHorizontal?: Edges;
-    paddingVertical?: Edges;
-    paddingTop?: Edges;
-    paddingRight?: Edges;
-    paddingBottom?: Edges;
-    paddingLeft?: Edges;
-    marginHorizontal?: Edges;
-    marginVertical?: Edges;
-    marginTop?: Edges;
-    marginRight?: Edges;
-    marginBottom?: Edges;
-    marginLeft?: Edges;
-    flex?: number;
-    flexGrow?: number;
-    flexShrink?: number;
-    flexBasis?: number;
-    flexWrap?: "nowrap"
-      | "wrap"
-      | "wrap_reverse"
-      | "wrap-reverse"
-      | "wrapReverse";
-    position?: "absolute"
-      | "relative";
-    overflow?: "hidden"
-      | "scroll"
-      | "visible";
-    backgroundColor?: Color;
-    borderRadius?: number;
-    children?: Children;
-    style?: Partial<Omit<RowProps, "style" | "key" | "children">>;
-  }
+  export interface RowProps { key?: string | number; gap?: number; rowGap?: number; columnGap?: number; wrap?: "nowrap" | "wrap" | "wrap_reverse" | "wrap-reverse"
+    | "wrapReverse"; alignContent?: "start" | "center" | "end" | "space_between" | "space-between" | "spaceBetween" | "space_around" | "space-around" | "spaceAround" | "stretch"
+    | "flex-start" | "flex-end"; alignSelf?: "auto" | "start" | "center" | "end" | "stretch" | "flex-start" | "flex-end"; order?: number; padding?: Edges; margin?: Edges;
+    justify?: "start" | "center" | "end" | "space_between" | "space-between" | "spaceBetween" | "space_around" | "space-around" | "spaceAround" | "space_evenly" | "space-evenly"
+    | "spaceEvenly" | "flex-start" | "flex-end"; justifyContent?: "start" | "center" | "end" | "space_between" | "space-between" | "spaceBetween" | "space_around"
+    | "space-around" | "spaceAround" | "space_evenly" | "space-evenly" | "spaceEvenly" | "flex-start" | "flex-end"; alignItems?: "start" | "center" | "end" | "stretch"
+    | "flex-start" | "flex-end"; flexDirection?: "row" | "column"; width?: number | `${number}%`; height?: number | `${number}%`; widthPercent?: number; heightPercent?: number;
+    absolute?: boolean; top?: number; right?: number; bottom?: number; left?: number; minWidth?: number; minHeight?: number; maxWidth?: number; maxHeight?: number;
+    grow?: number; shrink?: number; basis?: number; background?: Color; borderColor?: Color; borderWidth?: number; radius?: number; clip?: boolean; scroll?: boolean;
+    blockPointer?: boolean; selectable?: boolean; unselectable?: boolean; hoverBackground?: Color; hoverBorderColor?: Color; focusScope?: boolean; showOnHover?: boolean;
+    onResize?: () => void; motion?: "none" | "fade" | "zoom_big" | "zoom-big" | "zoomBig" | "zoom_big_fast" | "zoom-big-fast" | "zoomBigFast" | "slide_up" | "slide-up"
+    | "slideUp" | "slide_down" | "slide-down" | "slideDown" | "move_up" | "move-up" | "moveUp"; motionOrigin?: "top_left" | "top-left" | "topLeft" | "top" | "top_right"
+    | "top-right" | "topRight" | "left" | "center" | "right" | "bottom_left" | "bottom-left" | "bottomLeft" | "bottom" | "bottom_right" | "bottom-right" | "bottomRight";
+    layoutTransition?: boolean; paddingHorizontal?: Edges; paddingVertical?: Edges; paddingTop?: Edges; paddingRight?: Edges; paddingBottom?: Edges; paddingLeft?: Edges;
+    marginHorizontal?: Edges; marginVertical?: Edges; marginTop?: Edges; marginRight?: Edges; marginBottom?: Edges; marginLeft?: Edges; flex?: number; flexGrow?: number;
+    flexShrink?: number; flexBasis?: number; flexWrap?: "nowrap" | "wrap" | "wrap_reverse" | "wrap-reverse" | "wrapReverse"; position?: "absolute" | "relative";
+    overflow?: "hidden" | "scroll" | "visible"; backgroundColor?: Color; borderRadius?: number; children?: Children;
+    style?: Partial<Omit<RowProps, "style" | "key" | "children">>; }
   export function Row(props: RowProps): JSX.Element;
-
-  export interface ClickableProps {
-    key?: string | number;
-    gap?: number;
-    rowGap?: number;
-    columnGap?: number;
-    wrap?: "nowrap"
-      | "wrap"
-      | "wrap_reverse"
-      | "wrap-reverse"
-      | "wrapReverse";
-    alignContent?: "start"
-      | "center"
-      | "end"
-      | "space_between"
-      | "space-between"
-      | "spaceBetween"
-      | "space_around"
-      | "space-around"
-      | "spaceAround"
-      | "stretch";
-    alignSelf?: "auto"
-      | "start"
-      | "center"
-      | "end"
-      | "stretch";
-    order?: number;
-    padding?: Edges;
-    margin?: Edges;
-    justify?: "start"
-      | "center"
-      | "end"
-      | "space_between"
-      | "space-between"
-      | "spaceBetween"
-      | "space_around"
-      | "space-around"
-      | "spaceAround"
-      | "space_evenly"
-      | "space-evenly"
-      | "spaceEvenly";
-    justifyContent?: "start"
-      | "center"
-      | "end"
-      | "space_between"
-      | "space-between"
-      | "spaceBetween"
-      | "space_around"
-      | "space-around"
-      | "spaceAround"
-      | "space_evenly"
-      | "space-evenly"
-      | "spaceEvenly";
-    alignItems?: "start"
-      | "center"
-      | "end"
-      | "stretch";
-    flexDirection?: "row"
-      | "column";
-    width?: number;
-    height?: number;
-    widthPercent?: number;
-    heightPercent?: number;
-    absolute?: boolean;
-    top?: number;
-    right?: number;
-    bottom?: number;
-    left?: number;
-    minWidth?: number;
-    minHeight?: number;
-    maxWidth?: number;
-    maxHeight?: number;
-    grow?: number;
-    shrink?: number;
-    basis?: number;
-    background?: Color;
-    borderColor?: Color;
-    borderWidth?: number;
-    radius?: number;
-    clip?: boolean;
-    scroll?: boolean;
-    blockPointer?: boolean;
-    selectable?: boolean;
-    unselectable?: boolean;
-    hoverBackground?: Color;
-    hoverBorderColor?: Color;
-    focusScope?: boolean;
-    showOnHover?: boolean;
-    onResize?: () => void;
-    motion?: "none"
-      | "fade"
-      | "zoom_big"
-      | "zoom-big"
-      | "zoomBig"
-      | "zoom_big_fast"
-      | "zoom-big-fast"
-      | "zoomBigFast"
-      | "slide_up"
-      | "slide-up"
-      | "slideUp"
-      | "slide_down"
-      | "slide-down"
-      | "slideDown"
-      | "move_up"
-      | "move-up"
-      | "moveUp";
-    motionOrigin?: "top_left"
-      | "top-left"
-      | "topLeft"
-      | "top"
-      | "top_right"
-      | "top-right"
-      | "topRight"
-      | "left"
-      | "center"
-      | "right"
-      | "bottom_left"
-      | "bottom-left"
-      | "bottomLeft"
-      | "bottom"
-      | "bottom_right"
-      | "bottom-right"
-      | "bottomRight";
-    layoutTransition?: boolean;
-    onClick?: () => void;
-    indexAction?: (index: number) => void;
-    index?: number;
-    cursor?: "arrow"
-      | "pointing_hand"
-      | "pointing-hand"
-      | "pointingHand"
-      | "ibeam"
-      | "crosshair"
-      | "resize_horizontal"
-      | "resize-horizontal"
-      | "resizeHorizontal"
-      | "resize_vertical"
-      | "resize-vertical"
-      | "resizeVertical"
-      | "grab"
-      | "grabbing"
-      | "not_allowed"
-      | "not-allowed"
-      | "notAllowed";
-    children?: Children;
-    style?: Partial<Omit<ClickableProps, "style" | "key" | "children">>;
-  }
+  export interface ClickableProps { key?: string | number; gap?: number; rowGap?: number; columnGap?: number; wrap?: "nowrap" | "wrap" | "wrap_reverse" | "wrap-reverse"
+    | "wrapReverse"; alignContent?: "start" | "center" | "end" | "space_between" | "space-between" | "spaceBetween" | "space_around" | "space-around" | "spaceAround"
+    | "stretch"; alignSelf?: "auto" | "start" | "center" | "end" | "stretch"; order?: number; padding?: Edges; margin?: Edges; justify?: "start" | "center" | "end"
+    | "space_between" | "space-between" | "spaceBetween" | "space_around" | "space-around" | "spaceAround" | "space_evenly" | "space-evenly" | "spaceEvenly";
+    justifyContent?: "start" | "center" | "end" | "space_between" | "space-between" | "spaceBetween" | "space_around" | "space-around" | "spaceAround" | "space_evenly"
+    | "space-evenly" | "spaceEvenly"; alignItems?: "start" | "center" | "end" | "stretch"; flexDirection?: "row" | "column"; width?: number; height?: number;
+    widthPercent?: number; heightPercent?: number; absolute?: boolean; top?: number; right?: number; bottom?: number; left?: number; minWidth?: number; minHeight?: number;
+    maxWidth?: number; maxHeight?: number; grow?: number; shrink?: number; basis?: number; background?: Color; borderColor?: Color; borderWidth?: number; radius?: number;
+    clip?: boolean; scroll?: boolean; blockPointer?: boolean; selectable?: boolean; unselectable?: boolean; hoverBackground?: Color; hoverBorderColor?: Color;
+    focusScope?: boolean; showOnHover?: boolean; onResize?: () => void; motion?: "none" | "fade" | "zoom_big" | "zoom-big" | "zoomBig" | "zoom_big_fast" | "zoom-big-fast"
+    | "zoomBigFast" | "slide_up" | "slide-up" | "slideUp" | "slide_down" | "slide-down" | "slideDown" | "move_up" | "move-up" | "moveUp"; motionOrigin?: "top_left" | "top-left"
+    | "topLeft" | "top" | "top_right" | "top-right" | "topRight" | "left" | "center" | "right" | "bottom_left" | "bottom-left" | "bottomLeft" | "bottom" | "bottom_right"
+    | "bottom-right" | "bottomRight"; layoutTransition?: boolean; onClick?: () => void; indexAction?: (index: number) => void; index?: number; cursor?: "arrow" | "pointing_hand"
+    | "pointing-hand" | "pointingHand" | "ibeam" | "crosshair" | "resize_horizontal" | "resize-horizontal" | "resizeHorizontal" | "resize_vertical" | "resize-vertical"
+    | "resizeVertical" | "grab" | "grabbing" | "not_allowed" | "not-allowed" | "notAllowed"; children?: Children;
+    style?: Partial<Omit<ClickableProps, "style" | "key" | "children">>; }
   export function Clickable(props: ClickableProps): JSX.Element;
-
-  export interface SpaceProps {
-    key?: string | number;
-    direction?: "row"
-      | "column";
-    gap?: number;
-    alignItems?: "start"
-      | "center"
-      | "end"
-      | "stretch";
-    justify?: "start"
-      | "center"
-      | "end"
-      | "space_between"
-      | "space-between"
-      | "spaceBetween"
-      | "space_around"
-      | "space-around"
-      | "spaceAround"
-      | "space_evenly"
-      | "space-evenly"
-      | "spaceEvenly";
-    width?: number;
-    height?: number;
-    children?: Children;
-    style?: Partial<Omit<SpaceProps, "style" | "key" | "children">>;
-  }
+  export interface SpaceProps { key?: string | number; direction?: "row" | "column"; gap?: number; alignItems?: "start" | "center" | "end" | "stretch"; justify?: "start"
+    | "center" | "end" | "space_between" | "space-between" | "spaceBetween" | "space_around" | "space-around" | "spaceAround" | "space_evenly" | "space-evenly" | "spaceEvenly";
+    width?: number; height?: number; children?: Children; style?: Partial<Omit<SpaceProps, "style" | "key" | "children">>; }
   export function Space(props: SpaceProps): JSX.Element;
-
-  export interface TextProps {
-    key?: string | number;
-    size?: number;
-    weight?: "thin"
-      | "extra_light"
-      | "extra-light"
-      | "extraLight"
-      | "light"
-      | "regular"
-      | "medium"
-      | "semibold"
-      | "bold"
-      | "extra_bold"
-      | "extra-bold"
-      | "extraBold"
-      | "black"
-      | "normal"
-      | "semi-bold"
-      | "100"
-      | "200"
-      | "300"
-      | "400"
-      | "500"
-      | "600"
-      | "700"
-      | "800"
-      | "900"
-      | 100
-      | 200
-      | 300
-      | 400
-      | 500
-      | 600
-      | 700
-      | 800
-      | 900;
-    color?: Color;
-    textAlign?: "left"
-      | "center"
-      | "right";
-    wrap?: boolean;
-    lineHeight?: number;
-    maxLines?: number;
-    family?: "sans"
-      | "serif"
-      | "mono"
-      | "serif_cjk"
-      | "serif-cjk"
-      | "serifCjk"
-      | "math";
-    fontSize?: number;
-    fontWeight?: "thin"
-      | "extra_light"
-      | "extra-light"
-      | "extraLight"
-      | "light"
-      | "regular"
-      | "medium"
-      | "semibold"
-      | "bold"
-      | "extra_bold"
-      | "extra-bold"
-      | "extraBold"
-      | "black"
-      | "normal"
-      | "semi-bold"
-      | "100"
-      | "200"
-      | "300"
-      | "400"
-      | "500"
-      | "600"
-      | "700"
-      | "800"
-      | "900"
-      | 100
-      | 200
-      | 300
-      | 400
-      | 500
-      | 600
-      | 700
-      | 800
-      | 900;
-    numberOfLines?: number;
-    fontFamily?: "sans"
-      | "serif"
-      | "mono"
-      | "serif_cjk"
-      | "serif-cjk"
-      | "serifCjk"
-      | "math";
-    children?: InlineChildren;
-    italic?: boolean;
-    underline?: boolean;
-    strike?: boolean;
-    background?: Color;
-    style?: Partial<Omit<TextProps, "style" | "key" | "children">>;
-  }
+  export interface TextProps { key?: string | number; size?: number; weight?: "thin" | "extra_light" | "extra-light" | "extraLight" | "light" | "regular" | "medium" | "semibold"
+    | "bold" | "extra_bold" | "extra-bold" | "extraBold" | "black" | "normal" | "semi-bold" | "100" | "200" | "300" | "400" | "500" | "600" | "700" | "800" | "900" | 100 | 200
+    | 300 | 400 | 500 | 600 | 700 | 800 | 900; color?: Color; textAlign?: "left" | "center" | "right"; wrap?: boolean; lineHeight?: number; maxLines?: number; family?: "sans"
+    | "serif" | "mono" | "serif_cjk" | "serif-cjk" | "serifCjk" | "math"; fontSize?: number; fontWeight?: "thin" | "extra_light" | "extra-light" | "extraLight" | "light"
+    | "regular" | "medium" | "semibold" | "bold" | "extra_bold" | "extra-bold" | "extraBold" | "black" | "normal" | "semi-bold" | "100" | "200" | "300" | "400" | "500" | "600"
+    | "700" | "800" | "900" | 100 | 200 | 300 | 400 | 500 | 600 | 700 | 800 | 900; numberOfLines?: number; fontFamily?: "sans" | "serif" | "mono" | "serif_cjk" | "serif-cjk"
+    | "serifCjk" | "math"; children?: InlineChildren; italic?: boolean; underline?: boolean; strike?: boolean; background?: Color;
+    style?: Partial<Omit<TextProps, "style" | "key" | "children">>; }
   export function Text(props: TextProps): JSX.Element;
-
-  export interface HeadingProps {
-    key?: string | number;
-    level?: number;
-    color?: Color;
-    weight?: "thin"
-      | "extra_light"
-      | "extra-light"
-      | "extraLight"
-      | "light"
-      | "regular"
-      | "medium"
-      | "semibold"
-      | "bold"
-      | "extra_bold"
-      | "extra-bold"
-      | "extraBold"
-      | "black";
-    textAlign?: "left"
-      | "center"
-      | "right";
-    children?: TextChildren;
-    style?: Partial<Omit<HeadingProps, "style" | "key" | "children">>;
-  }
+  export interface HeadingProps { key?: string | number; level?: number; color?: Color; weight?: "thin" | "extra_light" | "extra-light" | "extraLight" | "light" | "regular"
+    | "medium" | "semibold" | "bold" | "extra_bold" | "extra-bold" | "extraBold" | "black"; textAlign?: "left" | "center" | "right"; children?: TextChildren;
+    style?: Partial<Omit<HeadingProps, "style" | "key" | "children">>; }
   export function Heading(props: HeadingProps): JSX.Element;
-
-  export interface TitleProps {
-    key?: string | number;
-    level?: number;
-    color?: Color;
-    weight?: "thin"
-      | "extra_light"
-      | "extra-light"
-      | "extraLight"
-      | "light"
-      | "regular"
-      | "medium"
-      | "semibold"
-      | "bold"
-      | "extra_bold"
-      | "extra-bold"
-      | "extraBold"
-      | "black";
-    textAlign?: "left"
-      | "center"
-      | "right";
-    children?: TextChildren;
-    style?: Partial<Omit<TitleProps, "style" | "key" | "children">>;
-  }
+  export interface TitleProps { key?: string | number; level?: number; color?: Color; weight?: "thin" | "extra_light" | "extra-light" | "extraLight" | "light" | "regular"
+    | "medium" | "semibold" | "bold" | "extra_bold" | "extra-bold" | "extraBold" | "black"; textAlign?: "left" | "center" | "right"; children?: TextChildren;
+    style?: Partial<Omit<TitleProps, "style" | "key" | "children">>; }
   export function Title(props: TitleProps): JSX.Element;
-
-  export interface ParagraphProps {
-    key?: string | number;
-    size?: number;
-    color?: Color;
-    textAlign?: "left"
-      | "center"
-      | "right";
-    lineHeight?: number;
-    children?: TextChildren;
-    style?: Partial<Omit<ParagraphProps, "style" | "key" | "children">>;
-  }
+  export interface ParagraphProps { key?: string | number; size?: number; color?: Color; textAlign?: "left" | "center" | "right"; lineHeight?: number; children?: TextChildren;
+    style?: Partial<Omit<ParagraphProps, "style" | "key" | "children">>; }
   export function Paragraph(props: ParagraphProps): JSX.Element;
-
-  export interface ButtonProps {
-    key?: string | number;
-    text?: string;
-    variant?: "primary"
-      | "default"
-      | "text"
-      | "link"
-      | "plain"
-      | "caption"
-      | "caption_close"
-      | "caption-close"
-      | "captionClose";
-    size?: "small"
-      | "middle"
-      | "large";
-    disabled?: boolean;
-    width?: number;
-    fontSize?: number;
-    textAlign?: "left"
-      | "center"
-      | "right";
-    labelPadding?: number;
-    textColor?: Color;
-    icon?: "none"
-      | "menu"
-      | "list"
-      | "search"
-      | "eye"
-      | "eye_off"
-      | "eye-off"
-      | "eyeOff"
-      | "more"
-      | "more_vertical"
-      | "more-vertical"
-      | "moreVertical"
-      | "close"
-      | "plus"
-      | "minus"
-      | "check"
-      | "chevron_down"
-      | "chevron-down"
-      | "chevronDown"
-      | "chevron_up"
-      | "chevron-up"
-      | "chevronUp"
-      | "chevron_left"
-      | "chevron-left"
-      | "chevronLeft"
-      | "chevron_right"
-      | "chevron-right"
-      | "chevronRight"
-      | "arrow_down"
-      | "arrow-down"
-      | "arrowDown"
-      | "arrow_up"
-      | "arrow-up"
-      | "arrowUp"
-      | "file"
-      | "file_text"
-      | "file-text"
-      | "fileText"
-      | "folder"
-      | "save"
-      | "copy"
-      | "download"
-      | "upload"
-      | "link"
-      | "external_link"
-      | "external-link"
-      | "externalLink"
-      | "pencil"
-      | "trash"
-      | "undo"
-      | "redo"
-      | "refresh"
-      | "settings"
-      | "sun"
-      | "moon"
-      | "columns"
-      | "keyboard"
-      | "book_open"
-      | "book-open"
-      | "bookOpen"
-      | "maximize"
-      | "minimize"
-      | "focus"
-      | "type_size"
-      | "type-size"
-      | "typeSize"
-      | "heading"
-      | "bold"
-      | "italic"
-      | "strikethrough"
-      | "code"
-      | "code_block"
-      | "code-block"
-      | "codeBlock"
-      | "quote"
-      | "list_bullet"
-      | "list-bullet"
-      | "listBullet"
-      | "list_ordered"
-      | "list-ordered"
-      | "listOrdered"
-      | "list_checks"
-      | "list-checks"
-      | "listChecks"
-      | "table"
-      | "sigma"
-      | "image"
-      | "minus_rule"
-      | "minus-rule"
-      | "minusRule"
-      | "window_minimize"
-      | "window-minimize"
-      | "windowMinimize"
-      | "window_maximize"
-      | "window-maximize"
-      | "windowMaximize"
-      | "window_restore"
-      | "window-restore"
-      | "windowRestore"
-      | "window_close"
-      | "window-close"
-      | "windowClose"
-      | "info"
-      | "alert"
-      | "lightbulb"
-      | "clipboard"
-      | "monitor"
-      | "wifi"
-      | "wifi_off"
-      | "wifi-off"
-      | "wifiOff"
-      | "clock"
-      | "power";
-    iconSize?: number;
-    onClick?: () => void;
-    indexAction?: (index: number) => void;
-    index?: number;
-    focusable?: boolean;
-    danger?: boolean;
-    block?: boolean;
-    loading?: boolean;
-    onPress?: () => void;
-    children?: InlineChildren;
-    style?: Partial<Omit<ButtonProps, "style" | "key" | "children">>;
-  }
+  export interface ButtonProps { key?: string | number; text?: string; variant?: "primary" | "default" | "text" | "link" | "plain" | "caption" | "caption_close"
+    | "caption-close" | "captionClose"; size?: "small" | "middle" | "large"; disabled?: boolean; width?: number; fontSize?: number; textAlign?: "left" | "center" | "right";
+    labelPadding?: number; textColor?: Color; icon?: IconName; iconSize?: number; onClick?: () => void; indexAction?: (index: number) => void; index?: number;
+    focusable?: boolean; danger?: boolean; block?: boolean; loading?: boolean; onPress?: () => void; children?: InlineChildren;
+    style?: Partial<Omit<ButtonProps, "style" | "key" | "children">>; }
   export function Button(props: ButtonProps): JSX.Element;
-
-  export interface LinkProps {
-    key?: string | number;
-    text?: string;
-    onClick?: () => void;
-    children?: TextChildren;
-    style?: Partial<Omit<LinkProps, "style" | "key" | "children">>;
-  }
+  export interface LinkProps { key?: string | number; text?: string; onClick?: () => void; children?: TextChildren;
+    style?: Partial<Omit<LinkProps, "style" | "key" | "children">>; }
   export function Link(props: LinkProps): JSX.Element;
-
-  export interface InputProps {
-    key?: string | number;
-    value?: string;
-    placeholder?: string;
-    disabled?: boolean;
-    readOnly?: boolean;
-    password?: boolean;
-    multiline?: boolean;
-    focusRing?: boolean;
-    autoFocus?: boolean;
-    width?: number;
-    height?: number;
-    fontSize?: number;
-    lineHeight?: number;
-    onChange?: (value: string) => void;
-    onSubmit?: () => void;
-    onUndo?: () => void;
-    onRedo?: () => void;
-    contentMaxWidth?: number;
-    style?: Partial<Omit<InputProps, "style" | "key" | "children">>;
-  }
+  export interface InputProps { key?: string | number; value?: string; placeholder?: string; disabled?: boolean; readOnly?: boolean; password?: boolean; multiline?: boolean;
+    focusRing?: boolean; autoFocus?: boolean; width?: number; height?: number; fontSize?: number; lineHeight?: number; onChange?: (value: string) => void; onSubmit?: () => void;
+    onUndo?: () => void; onRedo?: () => void; contentMaxWidth?: number; style?: Partial<Omit<InputProps, "style" | "key" | "children">>; }
   export function Input(props: InputProps): JSX.Element;
-
-  export interface CheckboxProps {
-    key?: string | number;
-    label?: string;
-    checked?: boolean;
-    disabled?: boolean;
-    fontSize?: number;
-    onChange?: (checked: boolean) => void;
-    children?: TextChildren;
-    style?: Partial<Omit<CheckboxProps, "style" | "key" | "children">>;
-  }
+  export interface CheckboxProps { key?: string | number; label?: string; checked?: boolean; disabled?: boolean; fontSize?: number; onChange?: (checked: boolean) => void;
+    children?: TextChildren; style?: Partial<Omit<CheckboxProps, "style" | "key" | "children">>; }
   export function Checkbox(props: CheckboxProps): JSX.Element;
-
-  export interface SwitchProps {
-    key?: string | number;
-    label?: string;
-    checked?: boolean;
-    disabled?: boolean;
-    fontSize?: number;
-    onChange?: (checked: boolean) => void;
-    children?: TextChildren;
-    style?: Partial<Omit<SwitchProps, "style" | "key" | "children">>;
-  }
+  export interface SliderProps { key?: string | number; value?: number; min?: number; max?: number; step?: number; disabled?: boolean; width?: number;
+    onChange?: (value: number) => void; style?: Partial<Omit<SliderProps, "style" | "key" | "children">>; }
+  export function Slider(props: SliderProps): JSX.Element;
+  export interface SwitchProps { key?: string | number; label?: string; checked?: boolean; disabled?: boolean; fontSize?: number; onChange?: (checked: boolean) => void;
+    children?: TextChildren; style?: Partial<Omit<SwitchProps, "style" | "key" | "children">>; }
   export function Switch(props: SwitchProps): JSX.Element;
-
-  export interface RadioGroupProps {
-    key?: string | number;
-    options?: {
-      label: string;
-      disabled?: boolean;
-    }[];
-    selected?: number;
-    direction?: "row"
-      | "column";
-    gap?: number;
-    onChange?: (index: number) => void;
-    style?: Partial<Omit<RadioGroupProps, "style" | "key" | "children">>;
-  }
+  export interface RadioGroupProps { key?: string | number; options?: { label: string; disabled?: boolean; }[]; selected?: number; direction?: "row" | "column"; gap?: number;
+    onChange?: (index: number) => void; style?: Partial<Omit<RadioGroupProps, "style" | "key" | "children">>; }
   export function RadioGroup(props: RadioGroupProps): JSX.Element;
-
-  export interface TabsProps {
-    key?: string | number;
-    items?: {
-      label: string;
-      content: JSX.Element;
-    }[];
-    active?: number;
-    onChange?: (index: number) => void;
-    style?: Partial<Omit<TabsProps, "style" | "key" | "children">>;
-  }
+  export interface TabsProps { key?: string | number; items?: { label: string; content: JSX.Element; }[]; active?: number; onChange?: (index: number) => void;
+    style?: Partial<Omit<TabsProps, "style" | "key" | "children">>; }
   export function Tabs(props: TabsProps): JSX.Element;
-
-  export interface TooltipProps {
-    key?: string | number;
-    text: string;
-    child?: JSX.Element;
-    children?: JSX.Element;
-    style?: Partial<Omit<TooltipProps, "style" | "key" | "children">>;
-  }
-  export function Tooltip(props: TooltipProps & (
-    { child: JSX.Element } | { children: JSX.Element }
-  )): JSX.Element;
-
-  export interface ImageProps {
-    key?: string | number;
-    src?: string;
-    image?: Image | null;
-    width?: number;
-    height?: number;
-    fit?: "cover"
-      | "contain"
-      | "fill";
-    radius?: number;
-    tooltip?: string;
-    style?: Partial<Omit<ImageProps, "style" | "key" | "children">>;
-  }
+  export interface TooltipProps { key?: string | number; text: string; child?: JSX.Element; children?: JSX.Element;
+    style?: Partial<Omit<TooltipProps, "style" | "key" | "children">>; }
+  export function Tooltip(props: TooltipProps & ( { child: JSX.Element } | { children: JSX.Element } )): JSX.Element;
+  export interface ImageProps { key?: string | number; src?: string; image?: Image | null; width?: number; height?: number; fit?: "cover" | "contain" | "fill"; radius?: number;
+    tooltip?: string; style?: Partial<Omit<ImageProps, "style" | "key" | "children">>; }
   export function Image(props: ImageProps): JSX.Element;
-
-  export interface SelectProps {
-    key?: string | number;
-    options?: string[];
-    selected?: number;
-    width?: number;
-    height?: number;
-    disabled?: boolean;
-    tooltip?: string;
-    onChange?: (index: number) => void;
-    style?: Partial<Omit<SelectProps, "style" | "key" | "children">>;
-  }
+  export interface SelectProps { key?: string | number; options?: string[]; selected?: number; width?: number; height?: number; disabled?: boolean; tooltip?: string;
+    onChange?: (index: number) => void; style?: Partial<Omit<SelectProps, "style" | "key" | "children">>; }
   export function Select(props: SelectProps): JSX.Element;
-
-  export interface IconProps {
-    key?: string | number;
-    name: "none"
-      | "menu"
-      | "list"
-      | "search"
-      | "eye"
-      | "eye_off"
-      | "eye-off"
-      | "eyeOff"
-      | "more"
-      | "more_vertical"
-      | "more-vertical"
-      | "moreVertical"
-      | "close"
-      | "plus"
-      | "minus"
-      | "check"
-      | "chevron_down"
-      | "chevron-down"
-      | "chevronDown"
-      | "chevron_up"
-      | "chevron-up"
-      | "chevronUp"
-      | "chevron_left"
-      | "chevron-left"
-      | "chevronLeft"
-      | "chevron_right"
-      | "chevron-right"
-      | "chevronRight"
-      | "arrow_down"
-      | "arrow-down"
-      | "arrowDown"
-      | "arrow_up"
-      | "arrow-up"
-      | "arrowUp"
-      | "file"
-      | "file_text"
-      | "file-text"
-      | "fileText"
-      | "folder"
-      | "save"
-      | "copy"
-      | "download"
-      | "upload"
-      | "link"
-      | "external_link"
-      | "external-link"
-      | "externalLink"
-      | "pencil"
-      | "trash"
-      | "undo"
-      | "redo"
-      | "refresh"
-      | "settings"
-      | "sun"
-      | "moon"
-      | "columns"
-      | "keyboard"
-      | "book_open"
-      | "book-open"
-      | "bookOpen"
-      | "maximize"
-      | "minimize"
-      | "focus"
-      | "type_size"
-      | "type-size"
-      | "typeSize"
-      | "heading"
-      | "bold"
-      | "italic"
-      | "strikethrough"
-      | "code"
-      | "code_block"
-      | "code-block"
-      | "codeBlock"
-      | "quote"
-      | "list_bullet"
-      | "list-bullet"
-      | "listBullet"
-      | "list_ordered"
-      | "list-ordered"
-      | "listOrdered"
-      | "list_checks"
-      | "list-checks"
-      | "listChecks"
-      | "table"
-      | "sigma"
-      | "image"
-      | "minus_rule"
-      | "minus-rule"
-      | "minusRule"
-      | "window_minimize"
-      | "window-minimize"
-      | "windowMinimize"
-      | "window_maximize"
-      | "window-maximize"
-      | "windowMaximize"
-      | "window_restore"
-      | "window-restore"
-      | "windowRestore"
-      | "window_close"
-      | "window-close"
-      | "windowClose"
-      | "info"
-      | "alert"
-      | "lightbulb"
-      | "clipboard"
-      | "monitor"
-      | "wifi"
-      | "wifi_off"
-      | "wifi-off"
-      | "wifiOff"
-      | "clock"
-      | "power";
-    size?: number;
-    color?: Color;
-    stroke?: number;
-    style?: Partial<Omit<IconProps, "style" | "key" | "children">>;
-  }
+  export interface IconProps { key?: string | number; name: IconName; size?: number; color?: Color; stroke?: number;
+    style?: Partial<Omit<IconProps, "style" | "key" | "children">>; }
   export function Icon(props: IconProps): JSX.Element;
-
-  export interface IconButtonProps {
-    key?: string | number;
-    icon: "none"
-      | "menu"
-      | "list"
-      | "search"
-      | "eye"
-      | "eye_off"
-      | "eye-off"
-      | "eyeOff"
-      | "more"
-      | "more_vertical"
-      | "more-vertical"
-      | "moreVertical"
-      | "close"
-      | "plus"
-      | "minus"
-      | "check"
-      | "chevron_down"
-      | "chevron-down"
-      | "chevronDown"
-      | "chevron_up"
-      | "chevron-up"
-      | "chevronUp"
-      | "chevron_left"
-      | "chevron-left"
-      | "chevronLeft"
-      | "chevron_right"
-      | "chevron-right"
-      | "chevronRight"
-      | "arrow_down"
-      | "arrow-down"
-      | "arrowDown"
-      | "arrow_up"
-      | "arrow-up"
-      | "arrowUp"
-      | "file"
-      | "file_text"
-      | "file-text"
-      | "fileText"
-      | "folder"
-      | "save"
-      | "copy"
-      | "download"
-      | "upload"
-      | "link"
-      | "external_link"
-      | "external-link"
-      | "externalLink"
-      | "pencil"
-      | "trash"
-      | "undo"
-      | "redo"
-      | "refresh"
-      | "settings"
-      | "sun"
-      | "moon"
-      | "columns"
-      | "keyboard"
-      | "book_open"
-      | "book-open"
-      | "bookOpen"
-      | "maximize"
-      | "minimize"
-      | "focus"
-      | "type_size"
-      | "type-size"
-      | "typeSize"
-      | "heading"
-      | "bold"
-      | "italic"
-      | "strikethrough"
-      | "code"
-      | "code_block"
-      | "code-block"
-      | "codeBlock"
-      | "quote"
-      | "list_bullet"
-      | "list-bullet"
-      | "listBullet"
-      | "list_ordered"
-      | "list-ordered"
-      | "listOrdered"
-      | "list_checks"
-      | "list-checks"
-      | "listChecks"
-      | "table"
-      | "sigma"
-      | "image"
-      | "minus_rule"
-      | "minus-rule"
-      | "minusRule"
-      | "window_minimize"
-      | "window-minimize"
-      | "windowMinimize"
-      | "window_maximize"
-      | "window-maximize"
-      | "windowMaximize"
-      | "window_restore"
-      | "window-restore"
-      | "windowRestore"
-      | "window_close"
-      | "window-close"
-      | "windowClose"
-      | "info"
-      | "alert"
-      | "lightbulb"
-      | "clipboard"
-      | "monitor"
-      | "wifi"
-      | "wifi_off"
-      | "wifi-off"
-      | "wifiOff"
-      | "clock"
-      | "power";
-    size?: number;
-    box?: number;
-    color?: Color;
-    hoverColor?: Color;
-    active?: boolean;
-    activeBackground?: Color;
-    disabled?: boolean;
-    focusable?: boolean;
-    tooltip?: string;
-    onClick?: () => void;
-    indexAction?: (index: number) => void;
-    index?: number;
-    style?: Partial<Omit<IconButtonProps, "style" | "key" | "children">>;
-  }
+  export interface IconButtonProps { key?: string | number; icon: IconName; size?: number; box?: number; color?: Color; hoverColor?: Color; active?: boolean;
+    activeBackground?: Color; disabled?: boolean; focusable?: boolean; tooltip?: string; onClick?: () => void; indexAction?: (index: number) => void; index?: number;
+    style?: Partial<Omit<IconButtonProps, "style" | "key" | "children">>; }
   export function IconButton(props: IconButtonProps): JSX.Element;
-
-  export interface DismissLayerProps {
-    key?: string | number;
-    onDismiss?: () => void;
-    background?: Color;
-    escape?: boolean;
-    style?: Partial<Omit<DismissLayerProps, "style" | "key" | "children">>;
-  }
+  export interface DismissLayerProps { key?: string | number; onDismiss?: () => void; background?: Color; escape?: boolean;
+    style?: Partial<Omit<DismissLayerProps, "style" | "key" | "children">>; }
   export function DismissLayer(props: DismissLayerProps): JSX.Element;
-
-  export interface RichTextProps {
-    key?: string | number;
-    width?: number;
-    height?: number;
-    lineHeight?: number;
-    onLink?: (value: string) => void;
-    style?: Partial<Omit<RichTextProps, "style" | "key" | "children">>;
-  }
+  export interface RichTextProps { key?: string | number; width?: number; height?: number; lineHeight?: number; onLink?: (value: string) => void;
+    style?: Partial<Omit<RichTextProps, "style" | "key" | "children">>; }
   export function RichText(props: RichTextProps): JSX.Element;
-
-  export interface PdfPreviewProps {
-    key?: string | number;
-    src: string;
-    page?: number;
-    width?: number;
-    height?: number;
-    showToolbar?: boolean;
-    background?: Color;
-    onPageChange?: (index: number) => void;
-    style?: Partial<Omit<PdfPreviewProps, "style" | "key" | "children">>;
-  }
+  export interface PdfPreviewProps { key?: string | number; src: string; page?: number; width?: number; height?: number; showToolbar?: boolean; background?: Color;
+    onPageChange?: (index: number) => void; style?: Partial<Omit<PdfPreviewProps, "style" | "key" | "children">>; }
   export function PdfPreview(props: PdfPreviewProps): JSX.Element;
-
-  export interface DividerProps {
-    key?: string | number;
-    margin?: Edges;
-    color?: Color;
-    style?: Partial<Omit<DividerProps, "style" | "key" | "children">>;
-  }
+  export interface DividerProps { key?: string | number; margin?: Edges; color?: Color; style?: Partial<Omit<DividerProps, "style" | "key" | "children">>; }
   export function Divider(props: DividerProps): JSX.Element;
-
-  export interface TagProps {
-    key?: string | number;
-    text?: string;
-    color?: Color;
-    background?: Color;
-    children?: TextChildren;
-    style?: Partial<Omit<TagProps, "style" | "key" | "children">>;
-  }
+  export interface TagProps { key?: string | number; text?: string; color?: Color; background?: Color; children?: TextChildren;
+    style?: Partial<Omit<TagProps, "style" | "key" | "children">>; }
   export function Tag(props: TagProps): JSX.Element;
-
-  export interface CardProps {
-    key?: string | number;
-    title?: string;
-    extra?: string;
-    width?: number;
-    height?: number;
-    gap?: number;
-    padding?: Edges;
-    bordered?: boolean;
-    children?: Children;
-    style?: Partial<Omit<CardProps, "style" | "key" | "children">>;
-  }
+  export interface CardProps { key?: string | number; title?: string; extra?: string; width?: number; height?: number; gap?: number; padding?: Edges; bordered?: boolean;
+    children?: Children; style?: Partial<Omit<CardProps, "style" | "key" | "children">>; }
   export function Card(props: CardProps): JSX.Element;
-
-  export interface AlertProps {
-    key?: string | number;
-    type?: "info"
-      | "success"
-      | "warning"
-      | "error_state"
-      | "error-state"
-      | "errorState";
-    title?: string;
-    description?: string;
-    style?: Partial<Omit<AlertProps, "style" | "key" | "children">>;
-  }
+  export interface AlertProps { key?: string | number; type?: "info" | "success" | "warning" | "error_state" | "error-state" | "errorState"; title?: string;
+    description?: string; style?: Partial<Omit<AlertProps, "style" | "key" | "children">>; }
   export function Alert(props: AlertProps): JSX.Element;
-
-  export interface AvatarProps {
-    key?: string | number;
-    text?: string;
-    size?: number;
-    background?: Color;
-    color?: Color;
-    style?: Partial<Omit<AvatarProps, "style" | "key" | "children">>;
-  }
+  export interface AvatarProps { key?: string | number; text?: string; size?: number; background?: Color; color?: Color;
+    style?: Partial<Omit<AvatarProps, "style" | "key" | "children">>; }
   export function Avatar(props: AvatarProps): JSX.Element;
-
-  export interface ProgressProps {
-    key?: string | number;
-    percent?: number;
-    width?: number;
-    height?: number;
-    color?: Color;
-    style?: Partial<Omit<ProgressProps, "style" | "key" | "children">>;
-  }
+  export interface ProgressProps { key?: string | number; percent?: number; width?: number; height?: number; color?: Color;
+    style?: Partial<Omit<ProgressProps, "style" | "key" | "children">>; }
   export function Progress(props: ProgressProps): JSX.Element;
-
-  export interface LineChartProps {
-    key?: string | number;
-    values?: number[];
-    width?: number;
-    height?: number;
-    length?: number;
-    min?: number;
-    max?: number;
-    color?: Color;
-    lineWidth?: number;
-    smooth?: boolean;
-    area?: boolean;
-    areaOpacity?: number;
-    glow?: number;
-    invert?: boolean;
-    dot?: boolean;
-    dotGlow?: number;
-    gridColumns?: number;
-    gridRows?: number;
-    gridColor?: Color;
-    style?: Partial<Omit<LineChartProps, "style" | "key" | "children">>;
-  }
+  export interface LineChartProps { key?: string | number; values?: number[]; width?: number; height?: number; length?: number; min?: number; max?: number; color?: Color;
+    lineWidth?: number; smooth?: boolean; area?: boolean; areaOpacity?: number; glow?: number; invert?: boolean; dot?: boolean; dotGlow?: number; gridColumns?: number;
+    gridRows?: number; gridColor?: Color; style?: Partial<Omit<LineChartProps, "style" | "key" | "children">>; }
   export function LineChart(props: LineChartProps): JSX.Element;
-
-  export interface GaugeProps {
-    key?: string | number;
-    percent?: number;
-    size?: number;
-    thickness?: number;
-    color?: Color;
-    trackColor?: Color;
-    startAngle?: number;
-    sweep?: number;
-    segments?: number;
-    segmentGap?: number;
-    glow?: number;
-    children?: Children;
-    style?: Partial<Omit<GaugeProps, "style" | "key" | "children">>;
-  }
+  export interface GaugeProps { key?: string | number; percent?: number; size?: number; thickness?: number; color?: Color; trackColor?: Color; startAngle?: number;
+    sweep?: number; segments?: number; segmentGap?: number; glow?: number; children?: Children; style?: Partial<Omit<GaugeProps, "style" | "key" | "children">>; }
   export function Gauge(props: GaugeProps): JSX.Element;
-
-  export interface DropdownMenuProps {
-    key?: string | number;
-    items: {
-      kind?: "item"
-        | "divider"
-        | "group";
-      key?: string;
-      label?: string;
-      icon?: "none"
-        | "menu"
-        | "list"
-        | "search"
-        | "eye"
-        | "eye_off"
-        | "eye-off"
-        | "eyeOff"
-        | "more"
-        | "more_vertical"
-        | "more-vertical"
-        | "moreVertical"
-        | "close"
-        | "plus"
-        | "minus"
-        | "check"
-        | "chevron_down"
-        | "chevron-down"
-        | "chevronDown"
-        | "chevron_up"
-        | "chevron-up"
-        | "chevronUp"
-        | "chevron_left"
-        | "chevron-left"
-        | "chevronLeft"
-        | "chevron_right"
-        | "chevron-right"
-        | "chevronRight"
-        | "arrow_down"
-        | "arrow-down"
-        | "arrowDown"
-        | "arrow_up"
-        | "arrow-up"
-        | "arrowUp"
-        | "file"
-        | "file_text"
-        | "file-text"
-        | "fileText"
-        | "folder"
-        | "save"
-        | "copy"
-        | "download"
-        | "upload"
-        | "link"
-        | "external_link"
-        | "external-link"
-        | "externalLink"
-        | "pencil"
-        | "trash"
-        | "undo"
-        | "redo"
-        | "refresh"
-        | "settings"
-        | "sun"
-        | "moon"
-        | "columns"
-        | "keyboard"
-        | "book_open"
-        | "book-open"
-        | "bookOpen"
-        | "maximize"
-        | "minimize"
-        | "focus"
-        | "type_size"
-        | "type-size"
-        | "typeSize"
-        | "heading"
-        | "bold"
-        | "italic"
-        | "strikethrough"
-        | "code"
-        | "code_block"
-        | "code-block"
-        | "codeBlock"
-        | "quote"
-        | "list_bullet"
-        | "list-bullet"
-        | "listBullet"
-        | "list_ordered"
-        | "list-ordered"
-        | "listOrdered"
-        | "list_checks"
-        | "list-checks"
-        | "listChecks"
-        | "table"
-        | "sigma"
-        | "image"
-        | "minus_rule"
-        | "minus-rule"
-        | "minusRule"
-        | "window_minimize"
-        | "window-minimize"
-        | "windowMinimize"
-        | "window_maximize"
-        | "window-maximize"
-        | "windowMaximize"
-        | "window_restore"
-        | "window-restore"
-        | "windowRestore"
-        | "window_close"
-        | "window-close"
-        | "windowClose"
-        | "info"
-        | "alert"
-        | "lightbulb"
-        | "clipboard"
-        | "monitor"
-        | "wifi"
-        | "wifi_off"
-        | "wifi-off"
-        | "wifiOff"
-        | "clock"
-        | "power";
-      extra?: string;
-      disabled?: boolean;
-      danger?: boolean;
-      selected?: boolean;
-      indent?: number;
-      onClick?: () => void;
-      indexAction?: (index: number) => void;
-      index?: number;
-      content?: JSX.Element | null;
-    }[];
-    width?: number;
-    maxHeight?: number;
-    fontSize?: number;
-    background?: Color;
-    textColor?: Color;
-    extraColor?: Color;
-    borderColor?: Color;
-    motion?: "none"
-      | "fade"
-      | "zoom_big"
-      | "zoom-big"
-      | "zoomBig"
-      | "zoom_big_fast"
-      | "zoom-big-fast"
-      | "zoomBigFast"
-      | "slide_up"
-      | "slide-up"
-      | "slideUp"
-      | "slide_down"
-      | "slide-down"
-      | "slideDown"
-      | "move_up"
-      | "move-up"
-      | "moveUp";
-    motionOrigin?: "top_left"
-      | "top-left"
-      | "topLeft"
-      | "top"
-      | "top_right"
-      | "top-right"
-      | "topRight"
-      | "left"
-      | "center"
-      | "right"
-      | "bottom_left"
-      | "bottom-left"
-      | "bottomLeft"
-      | "bottom"
-      | "bottom_right"
-      | "bottom-right"
-      | "bottomRight";
-    style?: Partial<Omit<DropdownMenuProps, "style" | "key" | "children">>;
-  }
+  export interface DropdownMenuProps { key?: string | number; items: { kind?: "item" | "divider" | "group"; key?: string; label?: string; icon?: IconName; extra?: string;
+    disabled?: boolean; danger?: boolean; selected?: boolean; indent?: number; onClick?: () => void; indexAction?: (index: number) => void; index?: number;
+    content?: JSX.Element | null; }[]; width?: number; maxHeight?: number; fontSize?: number; background?: Color; textColor?: Color; extraColor?: Color; borderColor?: Color;
+    motion?: "none" | "fade" | "zoom_big" | "zoom-big" | "zoomBig" | "zoom_big_fast" | "zoom-big-fast" | "zoomBigFast" | "slide_up" | "slide-up" | "slideUp" | "slide_down"
+    | "slide-down" | "slideDown" | "move_up" | "move-up" | "moveUp"; motionOrigin?: "top_left" | "top-left" | "topLeft" | "top" | "top_right" | "top-right" | "topRight" | "left"
+    | "center" | "right" | "bottom_left" | "bottom-left" | "bottomLeft" | "bottom" | "bottom_right" | "bottom-right" | "bottomRight";
+    style?: Partial<Omit<DropdownMenuProps, "style" | "key" | "children">>; }
   export function DropdownMenu(props: DropdownMenuProps): JSX.Element;
-
-  export interface SegmentedProps {
-    key?: string | number;
-    options: {
-      label?: string;
-      icon?: "none"
-        | "menu"
-        | "list"
-        | "search"
-        | "eye"
-        | "eye_off"
-        | "eye-off"
-        | "eyeOff"
-        | "more"
-        | "more_vertical"
-        | "more-vertical"
-        | "moreVertical"
-        | "close"
-        | "plus"
-        | "minus"
-        | "check"
-        | "chevron_down"
-        | "chevron-down"
-        | "chevronDown"
-        | "chevron_up"
-        | "chevron-up"
-        | "chevronUp"
-        | "chevron_left"
-        | "chevron-left"
-        | "chevronLeft"
-        | "chevron_right"
-        | "chevron-right"
-        | "chevronRight"
-        | "arrow_down"
-        | "arrow-down"
-        | "arrowDown"
-        | "arrow_up"
-        | "arrow-up"
-        | "arrowUp"
-        | "file"
-        | "file_text"
-        | "file-text"
-        | "fileText"
-        | "folder"
-        | "save"
-        | "copy"
-        | "download"
-        | "upload"
-        | "link"
-        | "external_link"
-        | "external-link"
-        | "externalLink"
-        | "pencil"
-        | "trash"
-        | "undo"
-        | "redo"
-        | "refresh"
-        | "settings"
-        | "sun"
-        | "moon"
-        | "columns"
-        | "keyboard"
-        | "book_open"
-        | "book-open"
-        | "bookOpen"
-        | "maximize"
-        | "minimize"
-        | "focus"
-        | "type_size"
-        | "type-size"
-        | "typeSize"
-        | "heading"
-        | "bold"
-        | "italic"
-        | "strikethrough"
-        | "code"
-        | "code_block"
-        | "code-block"
-        | "codeBlock"
-        | "quote"
-        | "list_bullet"
-        | "list-bullet"
-        | "listBullet"
-        | "list_ordered"
-        | "list-ordered"
-        | "listOrdered"
-        | "list_checks"
-        | "list-checks"
-        | "listChecks"
-        | "table"
-        | "sigma"
-        | "image"
-        | "minus_rule"
-        | "minus-rule"
-        | "minusRule"
-        | "window_minimize"
-        | "window-minimize"
-        | "windowMinimize"
-        | "window_maximize"
-        | "window-maximize"
-        | "windowMaximize"
-        | "window_restore"
-        | "window-restore"
-        | "windowRestore"
-        | "window_close"
-        | "window-close"
-        | "windowClose"
-        | "info"
-        | "alert"
-        | "lightbulb"
-        | "clipboard"
-        | "monitor"
-        | "wifi"
-        | "wifi_off"
-        | "wifi-off"
-        | "wifiOff"
-        | "clock"
-        | "power";
-      tooltip?: string;
-    }[];
-    selected?: number;
-    onChange?: (index: number) => void;
-    height?: number;
-    fontSize?: number;
-    itemWidth?: number;
-    block?: boolean;
-    style?: Partial<Omit<SegmentedProps, "style" | "key" | "children">>;
-  }
+  export interface SegmentedProps { key?: string | number; options: { label?: string; icon?: IconName; tooltip?: string; }[]; selected?: number;
+    onChange?: (index: number) => void; height?: number; fontSize?: number; itemWidth?: number; block?: boolean;
+    style?: Partial<Omit<SegmentedProps, "style" | "key" | "children">>; }
   export function Segmented(props: SegmentedProps): JSX.Element;
-
-  export interface ModalProps {
-    key?: string | number;
-    title?: string;
-    content?: JSX.Element;
-    footer?: JSX.Element | null;
-    width?: number;
-    onClose?: () => void;
-    closable?: boolean;
-    maskClosable?: boolean;
-    keyboard?: boolean;
-    mask?: Color;
-    children?: JSX.Element;
-    style?: Partial<Omit<ModalProps, "style" | "key" | "children">>;
-  }
-  export function Modal(props: ModalProps & (
-    { content: JSX.Element } | { children: JSX.Element }
-  )): JSX.Element;
-
-  export interface ShortcutListProps {
-    key?: string | number;
-    groups: {
-      title: string;
-      items: {
-        label: string;
-        keys: string;
-      }[];
-    }[];
-    columns?: number;
-    columnWidth?: number;
-    columnGap?: number;
-    rowHeight?: number;
-    fontSize?: number;
-    style?: Partial<Omit<ShortcutListProps, "style" | "key" | "children">>;
-  }
+  export interface ModalProps { key?: string | number; title?: string; content?: JSX.Element; footer?: JSX.Element | null; width?: number; onClose?: () => void;
+    closable?: boolean; maskClosable?: boolean; keyboard?: boolean; mask?: Color; children?: JSX.Element; style?: Partial<Omit<ModalProps, "style" | "key" | "children">>; }
+  export function Modal(props: ModalProps & ( { content: JSX.Element } | { children: JSX.Element } )): JSX.Element;
+  export interface ShortcutListProps { key?: string | number; groups: { title: string; items: { label: string; keys: string; }[]; }[]; columns?: number; columnWidth?: number;
+    columnGap?: number; rowHeight?: number; fontSize?: number; style?: Partial<Omit<ShortcutListProps, "style" | "key" | "children">>; }
   export function ShortcutList(props: ShortcutListProps): JSX.Element;
-
-  export interface MessageProps {
-    key?: string | number;
-    text: string;
-    kind?: "success"
-      | "info"
-      | "warning"
-      | "err";
-    top?: number;
-    iconColor?: Color;
-    style?: Partial<Omit<MessageProps, "style" | "key" | "children">>;
-  }
+  export interface MessageProps { key?: string | number; text: string; kind?: "success" | "info" | "warning" | "err"; top?: number; iconColor?: Color;
+    style?: Partial<Omit<MessageProps, "style" | "key" | "children">>; }
   export function Message(props: MessageProps): JSX.Element;
-
-  export interface HotkeyInputProps {
-    key?: string | number;
-    value?: string | null;
-    recording?: boolean;
-    width?: number;
-    height?: number;
-    placeholder?: string;
-    recordingText?: string;
-    onStart?: () => void;
-    onRecord?: (shortcut: string) => void;
-    onCancel?: () => void;
-    onClear?: () => void;
-    style?: Partial<Omit<HotkeyInputProps, "style" | "key" | "children">>;
-  }
+  export interface HotkeyInputProps { key?: string | number; value?: string | null; recording?: boolean; width?: number; height?: number; placeholder?: string;
+    recordingText?: string; onStart?: () => void; onRecord?: (shortcut: string) => void; onCancel?: () => void; onClear?: () => void;
+    style?: Partial<Omit<HotkeyInputProps, "style" | "key" | "children">>; }
   export function HotkeyInput(props: HotkeyInputProps): JSX.Element;
-
-  export interface ViewProps {
-    key?: string | number;
-    direction?: "row"
-      | "column";
-    flexDirection?: "row"
-      | "column";
-    gap?: number;
-    rowGap?: number;
-    columnGap?: number;
-    wrap?: "nowrap"
-      | "wrap"
-      | "wrap_reverse"
-      | "wrap-reverse"
-      | "wrapReverse";
-    alignContent?: "start"
-      | "center"
-      | "end"
-      | "space_between"
-      | "space-between"
-      | "spaceBetween"
-      | "space_around"
-      | "space-around"
-      | "spaceAround"
-      | "stretch"
-      | "flex-start"
-      | "flex-end";
-    alignSelf?: "auto"
-      | "start"
-      | "center"
-      | "end"
-      | "stretch"
-      | "flex-start"
-      | "flex-end";
-    order?: number;
-    padding?: Edges;
-    margin?: Edges;
-    justify?: "start"
-      | "center"
-      | "end"
-      | "space_between"
-      | "space-between"
-      | "spaceBetween"
-      | "space_around"
-      | "space-around"
-      | "spaceAround"
-      | "space_evenly"
-      | "space-evenly"
-      | "spaceEvenly"
-      | "flex-start"
-      | "flex-end";
-    justifyContent?: "start"
-      | "center"
-      | "end"
-      | "space_between"
-      | "space-between"
-      | "spaceBetween"
-      | "space_around"
-      | "space-around"
-      | "spaceAround"
-      | "space_evenly"
-      | "space-evenly"
-      | "spaceEvenly"
-      | "flex-start"
-      | "flex-end";
-    alignItems?: "start"
-      | "center"
-      | "end"
-      | "stretch"
-      | "flex-start"
-      | "flex-end";
-    width?: number | `${number}%`;
-    height?: number | `${number}%`;
-    widthPercent?: number;
-    heightPercent?: number;
-    absolute?: boolean;
-    top?: number;
-    right?: number;
-    bottom?: number;
-    left?: number;
-    minWidth?: number;
-    minHeight?: number;
-    maxWidth?: number;
-    maxHeight?: number;
-    grow?: number;
-    shrink?: number;
-    basis?: number;
-    background?: Color;
-    borderColor?: Color;
-    borderWidth?: number;
-    radius?: number;
-    clip?: boolean;
-    scroll?: boolean;
-    blockPointer?: boolean;
-    selectable?: boolean;
-    unselectable?: boolean;
-    hoverBackground?: Color;
-    hoverBorderColor?: Color;
-    focusScope?: boolean;
-    showOnHover?: boolean;
-    onResize?: () => void;
-    motion?: "none"
-      | "fade"
-      | "zoom_big"
-      | "zoom-big"
-      | "zoomBig"
-      | "zoom_big_fast"
-      | "zoom-big-fast"
-      | "zoomBigFast"
-      | "slide_up"
-      | "slide-up"
-      | "slideUp"
-      | "slide_down"
-      | "slide-down"
-      | "slideDown"
-      | "move_up"
-      | "move-up"
-      | "moveUp";
-    motionOrigin?: "top_left"
-      | "top-left"
-      | "topLeft"
-      | "top"
-      | "top_right"
-      | "top-right"
-      | "topRight"
-      | "left"
-      | "center"
-      | "right"
-      | "bottom_left"
-      | "bottom-left"
-      | "bottomLeft"
-      | "bottom"
-      | "bottom_right"
-      | "bottom-right"
-      | "bottomRight";
-    layoutTransition?: boolean;
-    shadowColor?: Color;
-    shadowBlur?: number;
-    shadowOffsetY?: number;
-    onClick?: () => void;
-    indexAction?: (index: number) => void;
-    index?: number;
-    cursor?: "arrow"
-      | "pointing_hand"
-      | "pointing-hand"
-      | "pointingHand"
-      | "ibeam"
-      | "crosshair"
-      | "resize_horizontal"
-      | "resize-horizontal"
-      | "resizeHorizontal"
-      | "resize_vertical"
-      | "resize-vertical"
-      | "resizeVertical"
-      | "grab"
-      | "grabbing"
-      | "not_allowed"
-      | "not-allowed"
-      | "notAllowed";
-    paddingHorizontal?: Edges;
-    paddingVertical?: Edges;
-    paddingTop?: Edges;
-    paddingRight?: Edges;
-    paddingBottom?: Edges;
-    paddingLeft?: Edges;
-    marginHorizontal?: Edges;
-    marginVertical?: Edges;
-    marginTop?: Edges;
-    marginRight?: Edges;
-    marginBottom?: Edges;
-    marginLeft?: Edges;
-    flex?: number;
-    flexGrow?: number;
-    flexShrink?: number;
-    flexBasis?: number;
-    flexWrap?: "nowrap"
-      | "wrap"
-      | "wrap_reverse"
-      | "wrap-reverse"
-      | "wrapReverse";
-    position?: "absolute"
-      | "relative";
-    overflow?: "hidden"
-      | "scroll"
-      | "visible";
-    backgroundColor?: Color;
-    borderRadius?: number;
-    shadowRadius?: number;
-    onPress?: () => void;
-    children?: Children;
-    style?: Partial<Omit<ViewProps, "style" | "key" | "children">>;
-  }
+  export interface ViewProps { key?: string | number; direction?: "row" | "column"; flexDirection?: "row" | "column"; gap?: number; rowGap?: number; columnGap?: number;
+    wrap?: "nowrap" | "wrap" | "wrap_reverse" | "wrap-reverse" | "wrapReverse"; alignContent?: "start" | "center" | "end" | "space_between" | "space-between" | "spaceBetween"
+    | "space_around" | "space-around" | "spaceAround" | "stretch" | "flex-start" | "flex-end"; alignSelf?: "auto" | "start" | "center" | "end" | "stretch" | "flex-start"
+    | "flex-end"; order?: number; padding?: Edges; margin?: Edges; justify?: "start" | "center" | "end" | "space_between" | "space-between" | "spaceBetween" | "space_around"
+    | "space-around" | "spaceAround" | "space_evenly" | "space-evenly" | "spaceEvenly" | "flex-start" | "flex-end"; justifyContent?: "start" | "center" | "end" | "space_between"
+    | "space-between" | "spaceBetween" | "space_around" | "space-around" | "spaceAround" | "space_evenly" | "space-evenly" | "spaceEvenly" | "flex-start" | "flex-end";
+    alignItems?: "start" | "center" | "end" | "stretch" | "flex-start" | "flex-end"; width?: number | `${number}%`; height?: number | `${number}%`; widthPercent?: number;
+    heightPercent?: number; absolute?: boolean; top?: number; right?: number; bottom?: number; left?: number; minWidth?: number; minHeight?: number; maxWidth?: number;
+    maxHeight?: number; grow?: number; shrink?: number; basis?: number; background?: Color; borderColor?: Color; borderWidth?: number; radius?: number; clip?: boolean;
+    scroll?: boolean; blockPointer?: boolean; selectable?: boolean; unselectable?: boolean; hoverBackground?: Color; hoverBorderColor?: Color; focusScope?: boolean;
+    showOnHover?: boolean; onResize?: () => void; motion?: "none" | "fade" | "zoom_big" | "zoom-big" | "zoomBig" | "zoom_big_fast" | "zoom-big-fast" | "zoomBigFast" | "slide_up"
+    | "slide-up" | "slideUp" | "slide_down" | "slide-down" | "slideDown" | "move_up" | "move-up" | "moveUp"; motionOrigin?: "top_left" | "top-left" | "topLeft" | "top"
+    | "top_right" | "top-right" | "topRight" | "left" | "center" | "right" | "bottom_left" | "bottom-left" | "bottomLeft" | "bottom" | "bottom_right" | "bottom-right"
+    | "bottomRight"; layoutTransition?: boolean; shadowColor?: Color; shadowBlur?: number; shadowOffsetY?: number; onClick?: () => void; indexAction?: (index: number) => void;
+    index?: number; cursor?: "arrow" | "pointing_hand" | "pointing-hand" | "pointingHand" | "ibeam" | "crosshair" | "resize_horizontal" | "resize-horizontal"
+    | "resizeHorizontal" | "resize_vertical" | "resize-vertical" | "resizeVertical" | "grab" | "grabbing" | "not_allowed" | "not-allowed" | "notAllowed";
+    paddingHorizontal?: Edges; paddingVertical?: Edges; paddingTop?: Edges; paddingRight?: Edges; paddingBottom?: Edges; paddingLeft?: Edges; marginHorizontal?: Edges;
+    marginVertical?: Edges; marginTop?: Edges; marginRight?: Edges; marginBottom?: Edges; marginLeft?: Edges; flex?: number; flexGrow?: number; flexShrink?: number;
+    flexBasis?: number; flexWrap?: "nowrap" | "wrap" | "wrap_reverse" | "wrap-reverse" | "wrapReverse"; position?: "absolute" | "relative"; overflow?: "hidden" | "scroll"
+    | "visible"; backgroundColor?: Color; borderRadius?: number; shadowRadius?: number; onPress?: () => void; children?: Children;
+    style?: Partial<Omit<ViewProps, "style" | "key" | "children">>; }
   export function View(props: ViewProps): JSX.Element;
-
-  export interface MarkdownProps {
-    key?: string | number;
-    source?: string;
-    streaming?: boolean;
-    parseIncomplete?: boolean;
-    singleDollarMath?: boolean;
-    latexDelimiters?: boolean;
-    fontSize?: number;
-    contentWidth?: number;
-    caret?: "none"
-      | "block"
-      | "circle";
-    lineNumbers?: boolean;
-    codeMaxHeight?: number;
-    codeCopy?: boolean;
-    codeDownload?: boolean;
-    tableCopy?: boolean;
-    tableDownload?: boolean;
-    mermaidCopy?: boolean;
-    mermaidDownload?: boolean;
-    onLink?: (value: string) => void;
-    baseDir?: string;
-    selectable?: boolean;
-    labels?: {
-      copy?: string;
-      copyMarkdown?: string;
-      copyCsv?: string;
-      download?: string;
-      footnotes?: string;
-      image?: string;
-      loadingImage?: string;
-      openLink?: string;
-      copyLink?: string;
-      cancel?: string;
-      linkTitle?: string;
-      linkMessage?: string;
-      unsupportedDiagram?: string;
-    };
-    children?: TextChildren;
-    style?: Partial<Omit<MarkdownProps, "style" | "key" | "children">>;
-  }
-  export function Markdown(props: MarkdownProps & (
-    { source: string } | { children: TextChildren }
-  )): JSX.Element;
-
-  export interface PdfViewerProps {
-    key?: string | number;
-    src: string;
-    password?: string;
-    toolbar?: boolean;
-    pageGap?: number;
-    padding?: number;
-    background?: Color;
-    onLink?: (value: string) => void;
-    onChange?: () => void;
-    annotationTools?: boolean;
-    selectionMenu?: boolean;
-    onAnnotation?: () => void;
-    width?: number;
-    height?: number;
-    grow?: number;
-    emptyText?: string;
-    loadingText?: string;
-    errorText?: string;
-    labels?: {
-      search?: string;
-      noResults?: string;
-      previousPage?: string;
-      nextPage?: string;
-      zoomIn?: string;
-      zoomOut?: string;
-      fitWidth?: string;
-      fitPage?: string;
-      previousMatch?: string;
-      nextMatch?: string;
-      copy?: string;
-      cannotOpen?: string;
-      password?: string;
-      highlight?: string;
-      underline?: string;
-      strikeout?: string;
-      pen?: string;
-      note?: string;
-      select?: string;
-    };
-    style?: Partial<Omit<PdfViewerProps, "style" | "key" | "children">>;
-  }
+  export interface MarkdownProps { key?: string | number; source?: string; streaming?: boolean; parseIncomplete?: boolean; singleDollarMath?: boolean; latexDelimiters?: boolean;
+    fontSize?: number; contentWidth?: number; caret?: "none" | "block" | "circle"; lineNumbers?: boolean; codeMaxHeight?: number; codeCopy?: boolean; codeDownload?: boolean;
+    tableCopy?: boolean; tableDownload?: boolean; mermaidCopy?: boolean; mermaidDownload?: boolean; onLink?: (value: string) => void; baseDir?: string; selectable?: boolean;
+    labels?: { copy?: string; copyMarkdown?: string; copyCsv?: string; download?: string; footnotes?: string; image?: string; loadingImage?: string; openLink?: string;
+    copyLink?: string; cancel?: string; linkTitle?: string; linkMessage?: string; unsupportedDiagram?: string; }; children?: TextChildren;
+    style?: Partial<Omit<MarkdownProps, "style" | "key" | "children">>; }
+  export function Markdown(props: MarkdownProps & ( { source: string } | { children: TextChildren } )): JSX.Element;
+  export interface PdfViewerProps { key?: string | number; src: string; password?: string; toolbar?: boolean; pageGap?: number; padding?: number; background?: Color;
+    onLink?: (value: string) => void; onChange?: () => void; annotationTools?: boolean; selectionMenu?: boolean; onAnnotation?: () => void; width?: number; height?: number;
+    grow?: number; emptyText?: string; loadingText?: string; errorText?: string; labels?: { search?: string; noResults?: string; previousPage?: string; nextPage?: string;
+    zoomIn?: string; zoomOut?: string; fitWidth?: string; fitPage?: string; previousMatch?: string; nextMatch?: string; copy?: string; cannotOpen?: string; password?: string;
+    highlight?: string; underline?: string; strikeout?: string; pen?: string; note?: string; select?: string; };
+    style?: Partial<Omit<PdfViewerProps, "style" | "key" | "children">>; }
   export function PdfViewer(props: PdfViewerProps): JSX.Element;
-
 }

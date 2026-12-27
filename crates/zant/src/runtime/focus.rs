@@ -18,6 +18,9 @@ pub(crate) struct FocusMemory {
     /// An `autoFocus` node created by the last build, focused once it is laid
     /// out.
     pub(crate) auto_focus: Option<NodeId>,
+    /// A newly declared or revived subtree may introduce a focus scope.
+    /// Existing scopes remain tracked until their focus has been restored.
+    pub(crate) scope_may_open: bool,
 }
 
 impl Runtime {
@@ -26,6 +29,15 @@ impl Runtime {
     /// disappeared gives it back; an `autoFocus` node that was just created
     /// gets it. Runs after `ui::focus` commands, which it does not override.
     pub(crate) fn update_focus_scopes(&mut self) {
+        // Most windows contain no dialogs. Avoid a recursive tree walk on
+        // every frame of text entry, hover transitions and caret blinking.
+        if !std::mem::take(&mut self.focus_memory.scope_may_open)
+            && self.focus_memory.scopes.is_empty()
+            && self.focus_memory.auto_focus.is_none()
+            && !self.tree.get(self.tree.root).visual.focus_scope
+        {
+            return;
+        }
         let shown = self.tree.focus_scope_chain();
         // scopes that closed, innermost first: give their focus back
         let mut restore: Option<Option<NodeId>> = None;

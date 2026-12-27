@@ -20,7 +20,9 @@ use crate::motion::motion;
 use crate::platform::platform::Cursor;
 use crate::renderer::text;
 
-use super::actions::{Action, BoolAction, IndexAction, KeyAction, PointerAction, TextAction};
+use super::actions::{
+    Action, BoolAction, IndexAction, KeyAction, NumberAction, PointerAction, TextAction,
+};
 use super::element::Node;
 
 mod charts;
@@ -56,6 +58,7 @@ pub static TSX_REGISTRY: &[&tsx_props::TsxStruct] = &[
     &<ButtonOptions as tsx_props::TsxProps>::TSX,
     &<LinkOptions as tsx_props::TsxProps>::TSX,
     &<InputOptions as tsx_props::TsxProps>::TSX,
+    &<SliderOptions as tsx_props::TsxProps>::TSX,
     &<ToggleOptions as tsx_props::TsxProps>::TSX,
     &<RadioOption as tsx_props::TsxProps>::TSX,
     &<RadioGroupOptions as tsx_props::TsxProps>::TSX,

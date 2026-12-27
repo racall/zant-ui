@@ -9,6 +9,7 @@
 # build.rs falls back to compiling from source (with a warning).
 crates/zant-sys/native/skia/skia_bridge_renderer.cpp
 crates/zant-sys/native/skia/skia_bridge_canvas.cpp
+crates/zant-sys/native/skia/skia_bridge_glass.cpp
 crates/zant-sys/native/skia/skia_bridge_image.cpp
 crates/zant-sys/native/skia/skia_bridge_text.cpp
 crates/zant-sys/native/skia/skia_bridge_text_geometry.cpp

@@ -15,10 +15,11 @@
 use crate::core::geometry::Rect;
 use crate::core::node::{FlexStyle, NodeData, RetainedNode, ToggleData, ToggleKind};
 use crate::motion::{easing, motion};
-use crate::renderer::canvas::Canvas;
+use crate::renderer::canvas::{Canvas, Glass};
 use crate::theme::tokens;
 use crate::theme::tokens::Theme;
 
+pub(crate) mod drag;
 #[cfg(test)]
 mod tests;
 
@@ -279,8 +280,25 @@ pub fn paint(node: &mut RetainedNode, canvas: Canvas, theme: Theme) {
             let left = track.x + 2.0 + travel * check;
             let knob_x = left - (knob_w - base) * check;
             let knob = Rect::init(knob_x, track.y + 2.0, knob_w, base);
-            // the handle is always white (antd handleBg)
-            canvas.fill_round_rect(knob, base * 0.5, 0xffff_ffff);
+            let lift = data.thumb.as_ref().map_or(0.0, |thumb| thumb.lifted());
+            let white = theme.color_text_light;
+            if !enabled
+                || lift <= 0.001
+                || !canvas.glass(
+                    Rect::init(
+                        knob.x - 3.0 * lift,
+                        knob.y - 3.0 * lift,
+                        knob.width + 6.0 * lift,
+                        knob.height + 6.0 * lift,
+                    ),
+                    base * 0.5 + 3.0 * lift,
+                    lift,
+                    Glass::Lip,
+                    white,
+                )
+            {
+                canvas.fill_round_rect(knob, base * 0.5, white);
+            }
             if focus_visible && enabled {
                 canvas.stroke_round_rect(
                     Rect::init(
@@ -305,7 +323,7 @@ pub fn paint(node: &mut RetainedNode, canvas: Canvas, theme: Theme) {
 
 /// Advances the toggle's transitions (antd): checkbox fill 300ms ease and
 /// tick 200ms ease-out-back (in) / 100ms ease-in-back (out); radio dot
-/// 300ms ease-in-out-circ; switch 200ms ease-in-out. Returns true while
+/// 300ms `EaseInOutCirc`. Mounted switches use a retained spring. Returns true while
 /// another frame is needed.
 pub fn animate(data: &mut ToggleData, now: i64, theme: Theme) -> bool {
     let mid = transition(theme.motion_duration_mid as u16, easing::Easing::EaseInOut);
@@ -348,6 +366,10 @@ pub fn animate(data: &mut ToggleData, now: i64, theme: Theme) -> bool {
                 ),
             );
         }
+        ToggleKind::SwitchControl if data.thumb.is_some() => {
+            data.check = motion::Animated::at(target);
+            data.mark = motion::Animated::at(target);
+        }
         ToggleKind::SwitchControl => {
             data.check.retarget(target, now, mid);
             data.mark.retarget(target, now, mid);
@@ -357,5 +379,14 @@ pub fn animate(data: &mut ToggleData, now: i64, theme: Theme) -> bool {
     data.press_t = data.press.value(now);
     data.check_t = data.check.value(now);
     data.mark_t = data.mark.value(now);
-    !(data.hover.done(now) && data.press.done(now) && data.check.done(now) && data.mark.done(now))
+    let moving = data.thumb.as_mut().is_some_and(|thumb| {
+        let active = thumb.tick_selection(f64::from(target), now);
+        data.check_t = thumb.value().clamp(0.0, 1.0);
+        active
+    });
+    moving
+        || !(data.hover.done(now)
+            && data.press.done(now)
+            && data.check.done(now)
+            && data.mark.done(now))
 }

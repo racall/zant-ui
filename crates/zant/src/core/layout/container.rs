@@ -126,7 +126,7 @@ pub(crate) fn layout_node(
                 .unwrap_or_else(|| input_measure_height(&style));
             nodes[id].bounds.height = clamp_dim(&style, height, false);
         }
-        NodeKind::Toggle => {
+        NodeKind::Slider | NodeKind::Toggle => {
             let height = assigned_height
                 .or_else(|| {
                     style

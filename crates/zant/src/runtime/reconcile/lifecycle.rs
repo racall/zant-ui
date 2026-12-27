@@ -40,6 +40,8 @@ impl Runtime {
     /// A node re-added while its exit transition ran plays the enter
     /// transition again.
     pub(super) fn revive_node(&mut self, id: NodeId) {
+        // Memoized descendants may become visible without a new patch.
+        self.focus_memory.scope_may_open = true;
         self.tree.get_mut(id).exiting = false;
         let presence = self.tree.get(id).motion.presence;
         let now = self.now_ms;
@@ -71,6 +73,7 @@ impl Runtime {
             self.pressed_link = None;
         }
         if self.pointer_capture == Some(id) {
+            self.cancel_control_drag(id);
             self.pointer_capture = None;
         }
         if self.pointer_hover_area == Some(id) {

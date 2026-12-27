@@ -39,8 +39,14 @@ pub fn control_height(size: ButtonSize) -> f32 {
 }
 
 pub fn horizontal_padding(size: ButtonSize, button_type: ButtonType) -> f32 {
-    if button_type == ButtonType::Text
-        || button_type == ButtonType::Link
+    if button_type == ButtonType::Text {
+        return match size {
+            ButtonSize::Small => 8.0,
+            ButtonSize::Middle => 10.0,
+            ButtonSize::Large => 12.0,
+        };
+    }
+    if button_type == ButtonType::Link
         || button_type == ButtonType::Plain
         || is_caption(button_type)
     {
@@ -95,7 +101,15 @@ pub fn measure_width(
     } else {
         0.0
     };
-    let padding = horizontal_padding(data.size, data.button_type);
+    let padding = if data.button_type == ButtonType::Text {
+        if data.label.is_empty() {
+            0.0
+        } else {
+            label_padding(data)
+        }
+    } else {
+        horizontal_padding(data.size, data.button_type)
+    };
     let Some(layout) = data.ensure_layout(color) else {
         return control_height(data.size) * 2.0;
     };
@@ -131,9 +145,19 @@ pub fn paint(node: &mut RetainedNode, canvas: Canvas, theme: Theme) {
         }
         return;
     }
+    let scale = 1.0 - 0.02 * data.scale.spring.value() as f32;
+    if scale != 1.0 {
+        let x = bounds.x + bounds.width * 0.5;
+        let y = bounds.y + bounds.height * 0.5;
+        canvas.save();
+        canvas.translate(x, y);
+        canvas.scale(scale, scale);
+        canvas.translate(-x, -y);
+    }
     let colors = colors::colors(data, enabled, theme);
-    let hover_t = if enabled { data.hover_t } else { 0.0 };
-    let press_t = if enabled { data.press_t } else { 0.0 };
+    let interactive = enabled && !data.loading;
+    let hover_t = if interactive { data.hover_t } else { 0.0 };
+    let press_t = if interactive { data.press_t } else { 0.0 };
     let (animated_bg, animated_border, animated_text) = colors.at(hover_t, press_t);
     let bg = visual.background.unwrap_or(animated_bg);
     let border = visual.border_color.unwrap_or(animated_border);
@@ -185,7 +209,7 @@ pub fn paint(node: &mut RetainedNode, canvas: Canvas, theme: Theme) {
         paint_icon_label(data, bounds, canvas, color);
     } else if data.icon != Icon::None || spinner_only(data) {
         paint_icon(data, bounds, canvas, color);
-    } else {
+    } else if !data.label.is_empty() {
         let padding = label_padding(data);
         let align = data.text_align;
         if let Some(layout) = data.ensure_layout(color) {
@@ -217,6 +241,9 @@ pub fn paint(node: &mut RetainedNode, canvas: Canvas, theme: Theme) {
         paint_wave(data, bounds, visual.radius, canvas, theme);
     }
     if data.loading {
+        canvas.restore();
+    }
+    if scale != 1.0 {
         canvas.restore();
     }
 }
@@ -270,7 +297,15 @@ pub fn animate(data: &mut ButtonData, now: i64, theme: Theme) -> bool {
     // still with motion off)
     data.spin_t = spinner::turn(now);
     let spinning = data.loading && motion::enabled();
-    spinning || !(data.hover.done(now) && data.press.done(now) && data.wave.done(now))
+    let tactile = data.pressed
+        && !data.loading
+        && !is_caption(data.button_type)
+        && (!data.label.is_empty()
+            || data.icon != Icon::None
+            || data.button_type != ButtonType::Plain);
+    data.scale.tick(f64::from(tactile), now)
+        || spinning
+        || !(data.hover.done(now) && data.press.done(now) && data.wave.done(now))
 }
 
 /// Starts the click wave (primary / default buttons only, not while
@@ -308,6 +343,7 @@ pub fn set_enabled(node: &mut RetainedNode, enabled: bool, theme: Theme) {
         data.focused = false;
         data.hover = motion::Animated::at(0.0);
         data.press = motion::Animated::at(0.0);
+        data.scale.spring.jump(0.0);
         data.wave = motion::Animated::at(1.0);
         data.hover_t = 0.0;
         data.press_t = 0.0;

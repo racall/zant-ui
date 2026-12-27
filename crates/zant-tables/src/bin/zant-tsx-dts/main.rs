@@ -64,17 +64,52 @@ fn generate() -> String {
     out.push_str("\ndeclare module \"zant\" {\n");
     out.push_str(DTS_API);
     out.push_str("\n  export interface Theme {\n");
-    for prop in tags::theme_fields() {
+    for (index, prop) in tags::theme_fields().iter().enumerate() {
+        if index % 4 == 0 {
+            out.push_str("\n   ");
+        }
         let ty = if prop.kind == Kind::Boolean {
             "boolean"
         } else {
             "number"
         };
-        out.push_str(&format!("    {}: {ty};\n", prop.name));
+        out.push_str(&format!(" {}: {ty};", prop.name));
     }
-    out.push_str("  }\n\n");
+    out.push_str("\n  }\n\n");
+    out.push_str("  type IconName =");
+    for (i, value) in icon_names().iter().enumerate() {
+        if i % 10 == 0 {
+            out.push_str("\n   ");
+        }
+        out.push_str(&format!(" | \"{}\"", value.ts));
+    }
+    out.push_str(";\n");
     for tag in tags::all() {
-        component(&mut out, tag);
+        // Keep the single-file scaffold declaration portable. Group related
+        // properties and wrap long icon unions at token boundaries.
+        let mut declaration = String::new();
+        component(&mut declaration, tag);
+        let mut column = 0;
+        for line in declaration.lines().map(str::trim).filter(|l| !l.is_empty()) {
+            if column == 0 || column + line.len() > 176 || line.starts_with("export function") {
+                if column != 0 {
+                    out.push('\n');
+                }
+                let indent = if line.starts_with("export") {
+                    "  "
+                } else {
+                    "    "
+                };
+                out.push_str(indent);
+                column = indent.len();
+            } else {
+                out.push(' ');
+                column += 1;
+            }
+            out.push_str(line);
+            column += line.len();
+        }
+        out.push('\n');
     }
     out.push_str("}\n");
     out
@@ -158,6 +193,12 @@ fn property(out: &mut String, prop: &Prop, optional: bool, indent: &str) {
     out.push_str(";\n");
 }
 
+fn icon_names() -> &'static [tags::Value] {
+    &tags::find_prop(tags::find("Icon").unwrap(), "name")
+        .unwrap()
+        .values
+}
+
 fn prop_type(out: &mut String, prop: &Prop, indent: &str) {
     let scalar: Option<&str> = match prop.kind {
         Kind::Number | Kind::Integer | Kind::Flex => Some("number"),
@@ -169,6 +210,7 @@ fn prop_type(out: &mut String, prop: &Prop, indent: &str) {
         Kind::Action => Some("() => void"),
         Kind::BoolAction => Some("(checked: boolean) => void"),
         Kind::TextAction => Some("(value: string) => void"),
+        Kind::NumberAction => Some("(value: number) => void"),
         Kind::IndexAction => Some("(index: number) => void"),
         Kind::ShortcutAction => Some("(shortcut: string) => void"),
         Kind::Node => Some("JSX.Element"),
@@ -198,7 +240,10 @@ fn prop_type(out: &mut String, prop: &Prop, indent: &str) {
         out.push_str(&format!("{indent}}}{array}"));
         return;
     }
-    // One spelling per line also keeps large unions readable and below 120 columns.
+    if prop.values == icon_names() {
+        out.push_str("IconName");
+        return;
+    }
     for (index, value) in prop.values.iter().enumerate() {
         if index != 0 {
             out.push_str(&format!("\n{indent}  | "));

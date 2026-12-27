@@ -36,7 +36,7 @@ pub use charts::line_chart;
 pub use choice::{radio_group, select, tabs};
 pub use containers::{card, divider, space, tag};
 pub use feedback::{alert, avatar, progress};
-pub use form::{checkbox, input, r#switch};
+pub use form::{checkbox, input, slider, r#switch};
 pub use gauge::gauge;
 pub use interaction::{clickable, dismiss_layer, pointer_area, tooltip};
 pub use media::{icon, icon_button, image, vector};

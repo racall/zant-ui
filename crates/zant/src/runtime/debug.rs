@@ -43,6 +43,9 @@ pub struct FrameStats {
     frames: u32,
     max_frame_us: i64,
     max_gap_us: i64,
+    pending_pointer: Option<i64>,
+    pointer_events: u32,
+    max_pointer_us: i64,
     max_phase_us: [i64; 3],
     resize_frames: u32,
     pending_resize: i64,
@@ -85,6 +88,12 @@ impl FrameStats {
         self.cur_layouts += 1;
     }
 
+    /// Keep the oldest press/release until a frame actually paints it.
+    pub(super) fn pointer_requested(&mut self, now_us: i64) {
+        self.pending_pointer.get_or_insert(now_us);
+        self.pointer_events += 1;
+    }
+
     /// A window resize was requested (`window_resize` event).
     pub fn resize_requested(&mut self, now_us: i64) {
         self.resize_events += 1;
@@ -117,6 +126,9 @@ impl FrameStats {
             self.max_gap_us = self.max_gap_us.max(start - self.last_end);
         }
         self.last_end = end;
+        if let Some(request) = self.pending_pointer.take() {
+            self.max_pointer_us = self.max_pointer_us.max(end - request);
+        }
         self.frames += 1;
         self.max_frame_us = self.max_frame_us.max(end - start);
         // frames over half the 60 Hz budget, one line each
@@ -152,7 +164,7 @@ impl FrameStats {
         }
         let fps = f64::from(self.frames) * 1_000_000.0 / elapsed as f64;
         eprintln!(
-            "[frames{}] fps={:.1} max_frame_ms={:.2} (rebuild={:.2} layout={:.2} paint={:.2}) max_gap_ms={:.2} resize_frames={} max_resize_latency_ms={:.2} size={:.0}x{:.0} resize_events={}",
+            "[frames{}] fps={:.1} max_frame_ms={:.2} (rebuild={:.2} layout={:.2} paint={:.2}) max_gap_ms={:.2} resize_frames={} max_resize_latency_ms={:.2} size={:.0}x{:.0} resize_events={} pointer_events={} max_pointer_ms={:.2}",
             self.label,
             fps,
             Self::ms(self.max_frame_us),
@@ -165,6 +177,8 @@ impl FrameStats {
             width,
             height,
             self.resize_events,
+            self.pointer_events,
+            Self::ms(self.max_pointer_us),
         );
         let label = self.label;
         let pending_resize = self.pending_resize;
@@ -232,6 +246,17 @@ mod tests {
         assert_eq!(Phase::Layout.index(), 1);
         assert_eq!(Phase::Paint.index(), 2);
         assert_eq!(FrameStats::ms(1500), 1.5);
+    }
+
+    #[test]
+    fn pointer_latency_includes_the_oldest_event_and_frame_work() {
+        let mut stats = FrameStats::default();
+        stats.pointer_requested(1000);
+        stats.pointer_requested(2000);
+        stats.frame(3000, 4500, 100.0, 100.0);
+        stats.frame(8000, 9000, 100.0, 100.0);
+        assert_eq!(stats.pointer_events, 2);
+        assert_eq!(stats.max_pointer_us, 3500);
     }
 
     #[test]

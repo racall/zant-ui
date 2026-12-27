@@ -18,7 +18,15 @@ $script:ResultFile = Join-Path $Out "report.txt"
 
 # the example loads examples/assets/zant.png relative to the working directory
 Set-Location (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
-$app = Start-ZantApp $Exe $Out
+$app = Start-ZantApp $Exe $Out -Motion
+
+function Drag-Control([string]$key, [double]$from, [double]$to, [string]$expected) {
+    $box = Find-Key $app $key
+    if (!$box) { Write-Result $false "find '$key' for drag"; return }
+    $y = $box.Y + $box.H / 2
+    Drag-From-To $app ($box.X + $box.W * $from) $y ($box.X + $box.W * $to) $y
+    Assert-Event $app $expected "$key drag from $from to $to"
+}
 Shot $app "00-initial"
 
 # buttons, icon button, link
@@ -57,6 +65,15 @@ Click-Key $app "checkbox" | Out-Null
 Assert-Event $app "checkbox true" "checkbox checks"
 Click-Key $app "switch" | Out-Null
 Assert-Event $app "switch true" "switch turns on"
+Drag-Control "switch" 0.32 0.10 "switch false"
+
+Click-Key $app "slider" | Out-Null
+Assert-Event $app "slider 50" "slider snaps to center"
+Send-Keys "{RIGHT}"
+Assert-Event $app "slider 55" "slider steps by keyboard"
+Drag-Control "slider" 0.55 0.78 "slider 80"
+Drag-Control "slider" 0.78 1.08 "slider 100"
+Drag-Control "slider" 0.96 -0.08 "slider 0"
 
 # radio group (option 2 is disabled)
 Click-Key $app "radio-1" | Out-Null
@@ -75,6 +92,7 @@ Assert-Event $app "select 2" "select picks an option"
 # segmented control and tabs
 Click-Key $app "segmented-2-hit" | Out-Null
 Assert-Event $app "segmented 2" "segmented switches to item 3"
+Drag-Control "segmented" 0.83 0.17 "segmented 0"
 Click-Key $app "tabs-1" | Out-Null
 Assert-Event $app "tab 1" "tabs switch"
 Shot $app "06-nav"

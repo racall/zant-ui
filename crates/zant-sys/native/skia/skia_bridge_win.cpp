@@ -102,9 +102,9 @@ bool setup_surfaces(ZantRenderer *renderer, int width, int height) {
     for (int i = 0; i < kFrames; ++i) {
         if (FAILED(gpu->swap_chain->GetBuffer(i, IID_PPV_ARGS(&gpu->buffers[i])))) return false;
         info.fResource = gpu->buffers[i];
-        GrBackendRenderTarget target = GrBackendRenderTargets::MakeD3D(width, height, info);
-        gpu->surfaces[i] = SkSurfaces::WrapBackendRenderTarget(
-                renderer->gr_context.get(), target, kTopLeft_GrSurfaceOrigin, kRGBA_8888_SkColorType,
+        auto target = GrBackendTextures::MakeD3D(width, height, info);
+        gpu->surfaces[i] = SkSurfaces::WrapBackendTexture(
+                renderer->gr_context.get(), target, kTopLeft_GrSurfaceOrigin, 1, kRGBA_8888_SkColorType,
                 SkColorSpace::MakeSRGB(), &props);
         if (!gpu->surfaces[i]) return false;
     }
@@ -155,6 +155,18 @@ gr_cp<IDXGIAdapter1> pick_adapter(IDXGIFactory4 *factory) {
 }  // namespace
 
 namespace zant_platform {
+
+bool reduce_transparency() {
+    HIGHCONTRASTW contrast{};
+    contrast.cbSize = sizeof(contrast);
+    if (SystemParametersInfoW(SPI_GETHIGHCONTRAST, sizeof(contrast), &contrast, 0) &&
+        (contrast.dwFlags & HCF_HIGHCONTRASTON)) return true;
+    DWORD enabled = 1, size = sizeof(enabled);
+    return RegGetValueW(HKEY_CURRENT_USER,
+                        L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
+                        L"EnableTransparency", RRF_RT_REG_DWORD, nullptr, &enabled, &size)
+            == ERROR_SUCCESS && !enabled;
+}
 
 sk_sp<SkFontMgr> make_font_mgr() {
     load_icu_data(); /* before SkUnicodes::ICU::Make() in ensure_skia() */
@@ -321,7 +333,7 @@ ZantRenderer *zant_renderer_create_d3d(void *hwnd_handle, int pixel_width, int p
     desc.Width = static_cast<UINT>(pixel_width);
     desc.Height = static_cast<UINT>(pixel_height);
     desc.Format = kFormat;
-    desc.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
+    desc.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT | DXGI_USAGE_SHADER_INPUT;
     desc.SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD;
     desc.SampleDesc.Count = 1;
     desc.AlphaMode = DXGI_ALPHA_MODE_IGNORE;

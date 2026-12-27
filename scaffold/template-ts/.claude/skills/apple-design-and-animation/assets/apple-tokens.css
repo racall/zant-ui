@@ -1,0 +1,336 @@
+/* ==========================================================================
+   Apple Design & Animation — Authoritative Cross-Platform Tokens (v6)
+   Import directly or inline verbatim before writing any component CSS.
+   ========================================================================== */
+
+:root, [data-theme="light"] {
+  color-scheme: light;
+
+  /* Semantic Surfaces (Base -> Elevated -> Overlay) */
+  --surface-base: #F5F5F7;
+  --surface-elevated: #FFFFFF;
+  --surface-overlay: rgba(255, 255, 255, 0.92);
+  --panel-glass-bg: rgba(246, 246, 248, 0.72);
+  --border-hairline: rgba(0, 0, 0, 0.08);
+  --highlight-inset: inset 0 1px 0 rgba(255, 255, 255, 0.65);
+
+  /* 4-Tier Semantic Label Opacity */
+  --label-primary: rgba(0, 0, 0, 0.88);
+  --label-secondary: rgba(0, 0, 0, 0.60);
+  --label-tertiary: rgba(0, 0, 0, 0.30);
+  --label-quaternary: rgba(0, 0, 0, 0.18);
+
+  /* System Accent & States */
+  --accent: #007AFF;
+  --accent-tinted-bg: rgba(0, 122, 255, 0.14);
+  --accent-tinted-ink: #007AFF;
+  --hover-tint: rgba(0, 0, 0, 0.05);
+  --inactive-selection: rgba(0, 0, 0, 0.08);
+  --destructive: #FF3B30;
+
+  /* Liquid Glass Regular & Active Pill (Translucent — never opaque sticker!) */
+  --lg-bg: linear-gradient(145deg, rgba(255,255,255,0.34) 0%, rgba(255,255,255,0.18) 55%, rgba(255,255,255,0.28) 100%);
+  --lg-border: rgba(255, 255, 255, 0.10);
+  --lg-outer-edge: 0 0 0 0.5px rgba(0, 0, 0, 0.08);
+  --lg-shadow: 0 10px 28px rgba(0, 0, 0, 0.11);
+  --lg-active-pill-bg: rgba(255, 255, 255, 0.64);
+  --lg-active-pill-border: rgba(255, 255, 255, 0.72);
+  --lg-ink: #1D1D1F;
+
+  /* Precomputed Apple Physics CSS linear() Curves + Exact Settling Durations */
+  --spring-smooth-dur: 597ms; /* perceptual 0.35s, bounce 0 */
+  --spring-smooth: linear(0, 0.1005, 0.2916, 0.4794, 0.6333, 0.7488, 0.8314, 0.8869, 0.926, 0.952, 0.9691, 0.9802, 0.9874, 0.992, 0.9949, 0.9968, 0.998, 0.9987, 0.9992, 0.9995, 1);
+
+  --spring-snappy-dur: 458ms; /* perceptual 0.28s, bounce 0.15 */
+  --spring-snappy: linear(0, 0.097, 0.2952, 0.4999, 0.6714, 0.7992, 0.8866, 0.9423, 0.9752, 0.993, 1.0015, 1.0046, 1.0052, 1.0045, 1.0035, 1.0024, 1.0016, 1.0009, 1.0005, 1.0003, 1);
+
+  --spring-bouncy-dur: 745ms; /* perceptual 0.40s, bounce 0.30 — rare delight ONLY */
+  --spring-bouncy: linear(0, 0.1316, 0.386, 0.6367, 0.8332, 0.9546, 1.0182, 1.042, 1.0428, 1.0334, 1.0216, 1.0116, 1.0044, 1.0004, 0.9985, 0.998, 0.9983, 0.9988, 0.9993, 0.9997, 1);
+
+  --spring-press-dur: 237ms;  /* perceptual 0.20s, bounce 0.10 */
+  --spring-press: linear(0, 0.0537, 0.1789, 0.3265, 0.47, 0.5965, 0.7014, 0.7785, 0.8438, 0.8925, 0.9279, 0.953, 0.9704, 0.9821, 0.9893, 0.9944, 0.9975, 0.9993, 1.0003, 1.0007, 1);
+
+  --apple-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-press-scale: 0.98; /* Use 0.96-0.97 on touch via pointer: coarse */
+  --motion-toast-enter-y: 12px;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --surface-base: #1C1C1E;
+  --surface-elevated: #2C2C2E;
+  --surface-overlay: rgba(44, 44, 46, 0.94);
+  --panel-glass-bg: rgba(28, 30, 36, 0.68);
+  --border-hairline: rgba(255, 255, 255, 0.10);
+  --highlight-inset: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+
+  --label-primary: rgba(255, 255, 255, 0.92);
+  --label-secondary: rgba(255, 255, 255, 0.60);
+  --label-tertiary: rgba(255, 255, 255, 0.30);
+  --label-quaternary: rgba(255, 255, 255, 0.18);
+
+  --accent: #0A84FF;
+  --accent-tinted-bg: rgba(10, 132, 255, 0.26);
+  --accent-tinted-ink: #409CFF;
+  --hover-tint: rgba(255, 255, 255, 0.08);
+  --inactive-selection: rgba(255, 255, 255, 0.12);
+  --destructive: #FF453A;
+
+  --lg-bg: linear-gradient(145deg, rgba(30,32,40,0.46) 0%, rgba(22,24,30,0.34) 55%, rgba(28,30,38,0.42) 100%);
+  --lg-border: rgba(255, 255, 255, 0.09);
+  --lg-outer-edge: 0 0 0 0.5px rgba(255, 255, 255, 0.06);
+  --lg-shadow: 0 12px 32px rgba(0, 0, 0, 0.44);
+  --lg-active-pill-bg: rgba(255, 255, 255, 0.18);
+  --lg-active-pill-border: rgba(255, 255, 255, 0.24);
+  --lg-ink: #F5F5F7;
+}
+
+/* Windows low-DPI hairline lift */
+[data-os="windows"] { --border-hairline: rgba(0, 0, 0, 0.10); }
+[data-os="windows"][data-theme="dark"] { --border-hairline: rgba(255, 255, 255, 0.13); }
+
+@media (pointer: coarse) {
+  :root { --motion-press-scale: 0.96; }
+}
+
+/* 3-Layer Non-Clipping Liquid Glass Structure */
+.lg-root {
+  position: relative;
+  isolation: isolate;
+  overflow: visible; /* Allow HeldLens (+4-5px swell) to overflow outer bar! */
+  --lg-hx: 22%;
+  --lg-hy: 18%;
+  color: var(--lg-ink);
+}
+
+.lg-refract-shell {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+  background: var(--lg-bg);
+  border: 1px solid var(--lg-border);
+  box-shadow:
+    var(--lg-outer-edge),
+    var(--lg-shadow),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.72),
+    inset 0 -1px 1.5px rgba(255, 255, 255, 0.20);
+}
+[data-theme="dark"] .lg-refract-shell {
+  box-shadow:
+    var(--lg-outer-edge),
+    var(--lg-shadow),
+    inset 0 1px 1px rgba(255, 255, 255, 0.28),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.12);
+}
+
+.lg-specular-rim {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 1;
+  background:
+    radial-gradient(120px circle at var(--lg-hx) var(--lg-hy), rgba(255,255,255,0.28), transparent 65%),
+    linear-gradient(130deg, rgba(255,255,255,0.55) 0%, rgba(255,255,255,0.02) 30%, rgba(255,255,255,0.00) 65%, rgba(255,255,255,0.20) 100%);
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  padding: 1.5px;
+  mask-composite: exclude;
+  -webkit-mask-composite: xor;
+}
+[data-theme="dark"] .lg-specular-rim {
+  background:
+    radial-gradient(120px circle at var(--lg-hx) var(--lg-hy), rgba(255,255,255,0.20), transparent 65%),
+    linear-gradient(130deg, rgba(255,255,255,0.32) 0%, rgba(255,255,255,0.02) 30%, rgba(255,255,255,0.00) 65%, rgba(255,255,255,0.16) 100%);
+}
+
+/* CRITICAL: Never double-paint .lg-content — keeps refraction transparent */
+.lg-content {
+  position: relative;
+  z-index: 2;
+  background: transparent !important;
+}
+[data-theme="dark"] .lg-content button,
+[data-theme="dark"] .lg-content svg {
+  color: #F5F5F7;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.32));
+}
+
+/* Translucent Active Pill inside Liquid Glass (never opaque gray sticker) */
+.lg-active-pill {
+  background: var(--lg-active-pill-bg);
+  border: 1px solid var(--lg-active-pill-border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32);
+}
+
+/* Scroll Edge Effect fade mask */
+.apple-scroll-edge {
+  mask-image: linear-gradient(to bottom, transparent 0px, black 16px, black calc(100% - 16px), transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0px, black 16px, black calc(100% - 16px), transparent 100%);
+}
+
+/* Unified Reduce Motion (NEVER global transform: none !important) */
+:root[data-motion="reduce"] {
+  --motion-press-scale: 1;
+  --motion-toast-enter-y: 0px;
+}
+:root[data-motion="reduce"] .apple-animated {
+  animation-duration: 180ms !important;
+  transition-property: opacity, background-color, color, border-color !important;
+  transition-duration: 180ms !important;
+  transition-timing-function: ease-out !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) {
+    --motion-press-scale: 1;
+    --motion-toast-enter-y: 0px;
+  }
+  :root:not([data-motion="full"]) .apple-animated {
+    animation-duration: 180ms !important;
+    transition-property: opacity, background-color, color, border-color !important;
+    transition-duration: 180ms !important;
+    transition-timing-function: ease-out !important;
+  }
+}
+
+/* Unified Reduce Transparency */
+:root[data-transparency="reduce"] .lg-refract-shell,
+:root[data-transparency="reduce"] .apple-glass-panel,
+:root[data-transparency="reduce"] .lg-active-pill.is-morphing,
+:root[data-transparency="reduce"] .apple-switch.is-glassifying .apple-switch-knob,
+:root[data-transparency="reduce"] .apple-switch-knob.is-glassifying,
+:root[data-transparency="reduce"] .apple-slider-thumb.is-glassifying {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background: var(--surface-elevated) !important;
+  border-color: var(--border-hairline) !important;
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root:not([data-transparency="full"]) .lg-refract-shell,
+  :root:not([data-transparency="full"]) .apple-glass-panel,
+  :root:not([data-transparency="full"]) .lg-active-pill.is-morphing,
+  :root:not([data-transparency="full"]) .apple-switch.is-glassifying .apple-switch-knob,
+  :root:not([data-transparency="full"]) .apple-switch-knob.is-glassifying,
+  :root:not([data-transparency="full"]) .apple-slider-thumb.is-glassifying {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background: var(--surface-elevated) !important;
+    border-color: var(--border-hairline) !important;
+  }
+}
+
+/* ==========================================================================
+   Role 4: Transient Interactive Liquid Glass (Morphing Lens — iOS 26 / macOS 26)
+   Restrained at rest; morphs into a translucent refracting droplet on press/glide.
+   Pair with liquidStretch() & bindLiquidSwitch() in assets/spring.js
+   and attachMorphingLens() in assets/liquid-glass.js.
+   ========================================================================== */
+
+/* 1. Tab Bar / Segmented Control Sliding Lens (sits above icons with pointer-events: none during glide) */
+.lg-active-pill {
+  pointer-events: none;
+  transition: background-color 180ms var(--apple-ease-out),
+              box-shadow 180ms var(--apple-ease-out),
+              border-color 180ms var(--apple-ease-out);
+  will-change: transform;
+}
+.lg-active-pill.is-morphing {
+  z-index: 3;
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.58);
+  backdrop-filter: blur(0px) saturate(125%);
+  -webkit-backdrop-filter: blur(0px) saturate(125%);
+  box-shadow:
+    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.92),
+    inset 0 -1px 1.5px rgba(255, 255, 255, 0.30),
+    0 4px 14px rgba(0, 0, 0, 0.12);
+}
+[data-theme="dark"] .lg-active-pill.is-morphing {
+  background: rgba(255, 255, 255, 0.10);
+  border-color: rgba(255, 255, 255, 0.42);
+  box-shadow:
+    inset 0 1px 1.5px rgba(255, 255, 255, 0.65),
+    inset 0 -1px 1.5px rgba(255, 255, 255, 0.20),
+    0 6px 18px rgba(0, 0, 0, 0.32);
+}
+
+/* 2. Switch Knob Transient Glass Droplet (solid white at rest -> clear refracting droplet on press/toggle) */
+.apple-switch .apple-switch-knob {
+  background: #FFFFFF;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.20);
+  transition: transform var(--spring-snappy-dur) var(--spring-snappy),
+              background-color 160ms var(--apple-ease-out),
+              box-shadow 160ms var(--apple-ease-out);
+  will-change: transform;
+}
+.apple-switch.is-glassifying .apple-switch-knob,
+.apple-switch-knob.is-glassifying,
+.apple-switch:active .apple-switch-knob {
+  background: rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(0px) saturate(120%);
+  -webkit-backdrop-filter: blur(0px) saturate(120%);
+  box-shadow:
+    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.94),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.35),
+    0 0 0 1px rgba(255, 255, 255, 0.55),
+    0 4px 12px rgba(0, 0, 0, 0.18);
+  transform: translateX(var(--switch-x, 0px)) scaleX(1.28) scaleY(1.14);
+}
+
+/* 3. Slider Thumb Transient Glass Lens */
+.apple-slider-thumb {
+  background: #FFFFFF;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+  transition: transform var(--spring-press-dur) var(--spring-press),
+              background-color 150ms var(--apple-ease-out),
+              box-shadow 150ms var(--apple-ease-out);
+  will-change: transform;
+}
+.apple-slider-thumb.is-glassifying,
+.apple-slider:active .apple-slider-thumb {
+  background: rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(0px) saturate(120%);
+  -webkit-backdrop-filter: blur(0px) saturate(120%);
+  box-shadow:
+    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.94),
+    0 0 0 1px rgba(255, 255, 255, 0.55),
+    0 4px 14px rgba(0, 0, 0, 0.20);
+  transform: translate(-50%, -50%) scaleX(1.24) scaleY(1.12);
+}
+
+/* Reduce Motion: disable liquid scale stretch while keeping clean opacity/tint morph */
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) .apple-switch.is-glassifying .apple-switch-knob,
+  :root:not([data-motion="full"]) .apple-switch-knob.is-glassifying,
+  :root:not([data-motion="full"]) .apple-switch:active .apple-switch-knob {
+    transform: translateX(var(--switch-x, 0px)) !important;
+  }
+  :root:not([data-motion="full"]) .apple-slider-thumb.is-glassifying,
+  :root:not([data-motion="full"]) .apple-slider:active .apple-slider-thumb {
+    transform: translate(-50%, -50%) !important;
+  }
+}
+
+/* Interactive Control Containers: MUST be overflow: visible so lifted lens swells past bounds! */
+.apple-switch, .apple-slider, .apple-segmented {
+  position: relative;
+  overflow: visible;
+}
+/* Accessible native range overlay (::-webkit-slider-thumb cannot host SVG backdrop-filter!) */
+.apple-slider input[type="range"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+  z-index: 4;
+}
+.apple-slider:has(input[type="range"]:focus-visible) .apple-slider-thumb {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--accent), 0 2px 6px rgba(0, 0, 0, 0.22);
+}

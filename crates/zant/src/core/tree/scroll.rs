@@ -38,6 +38,7 @@ impl Tree {
         for child in children {
             layout::translate_subtree_y(&mut self.nodes, child, shift);
         }
+        self.scrolled_since_layout = true;
         self.mark_dirty(id, false, true);
         true
     }

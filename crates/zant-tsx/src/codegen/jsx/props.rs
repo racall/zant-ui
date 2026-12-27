@@ -22,6 +22,7 @@ pub(super) fn optional_field(owner: &str, prop: &Prop) -> bool {
         Kind::Action
         | Kind::BoolAction
         | Kind::TextAction
+        | Kind::NumberAction
         | Kind::IndexAction
         | Kind::ShortcutAction
         | Kind::Image
@@ -237,7 +238,11 @@ pub fn property(
             put(fields, &prop_named("shrink"), "1.0f32".to_owned());
             put(fields, &prop_named("basis"), "Some(0.0f32)".to_owned());
         }
-        Kind::Action | Kind::BoolAction | Kind::TextAction | Kind::IndexAction => {
+        Kind::Action
+        | Kind::BoolAction
+        | Kind::TextAction
+        | Kind::NumberAction
+        | Kind::IndexAction => {
             let code = events::optional_event_value(g, c, e, prop.kind)?;
             put(fields, prop, code);
         }

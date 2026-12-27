@@ -25,6 +25,7 @@ pub enum NodeKind {
     Text,
     Button,
     Input,
+    Slider,
     Toggle,
     Image,
     Select,

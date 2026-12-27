@@ -108,6 +108,7 @@ cargo run -p zant-examples --bin zant-pdf -- a.pdf # PDF 阅读器（ZANT_PDF_PA
   Tab 分隔），供 UI 自动化按 key 点击。
 - `ZANT_INPUT_TRACE=1`：在 stderr 记录指针按下 / 松开进入运行时、每帧开始的时间；macOS Metal 后端还记录
   从帧提交到实际呈现的间隔，用于定位输入到屏幕的延迟。需在启动前设置，日常测性能时关闭，避免日志影响结果。
+- `pointer_events` 和 `max_pointer_ms` 随帧统计输出，记录按下及释放次数、从分发到下一帧绘制记录完成的最长时间，不包含显示器扫描输出。
 - `ZANT_FRAME_STATS=1`：每秒在 stderr 输出 `[frames]`：帧数、最慢一帧及其 rebuild / layout / paint
   耗时（Rust 与 Skia 录制，不含 GPU）、最长帧间隔、缩放时画出的新尺寸帧数与「尺寸变化 → 出帧」最长延迟、
   这一秒收到的尺寸变化数（`resize_events`）；超过 8 ms 的帧另打一行 `[slow-frame]`：各阶段耗时、
@@ -141,6 +142,23 @@ Windows 上写 stderr 会影响帧耗时，不要在每帧都会执行的路径�
   `scripts/file-size-baseline.txt` 里的旧文件只许变短。拆成模块后运行 `scripts/check-file-size.sh --update`
   去掉它的条目。
 - Windows 同步：`scripts/win/sync.sh` 会附带文件清单，`scripts/win/prune.ps1` 删掉测试机上已移动 / 删除的源码文件。
+
+## 组件跨布局检查
+
+`component_states` 用同一组组件分别绘制 1100×820、900×600 双栏和 420×620 单栏换行布局。
+Apple 和 Ant 各跑浅色、深色。逐项检查常态、悬停、按下、释放和可用的键盘焦点态，
+对比外观属性与尺寸。屏外控件先滚入可见区域，再检查命中和弹层边界。
+
+```sh
+mkdir -p target/states
+ZANT_COMPONENT_SNAPSHOT_DIR="$PWD/target/states" ./scripts/cargo.sh test -p zant-examples --test component_states
+ZANT_COMPONENT_FRAMES=1 ./scripts/cargo.sh test --release -p zant-examples --test component_states -- --nocapture
+```
+
+截图模式关闭动画。计时模式打开动画，每组用假时钟步进 24 帧，按实际耗时输出
+`frame 宽度 主题 控件 状态编号 平均毫秒 P95毫秒 最大毫秒 超过16.67毫秒的帧数`。
+编号 0–4 对应上述五种状态。首帧包含事件处理，离屏光栅绘制不含显示器刷新等待。
+真实桌面操作另跑下文的组件、连点和缩放测试。
 
 ## 帧基准
 
@@ -243,10 +261,11 @@ SSH 会话里的窗口不可见、也拿不到真实缩放，所以视觉检查�
 | 脚本 | 内容 |
 |---|---|
 | `scripts/win/ui-auto.ps1` | 公共函数：启动应用（`ZANT_LAYOUT_FILE`）、按 key 点击 / 悬停、截图、核对 `[event]` 输出 |
+| `scripts/win/click-check.ps1 -Exe <绝对路径> -Out <目录>` | 连续点击四种按钮 60 次，记录 120 次按下和释放、帧耗时、事件延迟 |
 | `scripts/win/components-check.ps1` | 点击 `zant-components` 的每个组件（按钮、输入、选择、菜单、对话框、提示、深色…） |
 | `scripts/win/smoke-stillmd.ps1 -App <still. app.exe>` | 驱动 still.：输入、保存（CRLF）、剪贴板、对话框、拼音输入法、标题栏、拖动、关闭确认 |
 | `scripts/win/docs-check.ps1 -App <still. app.exe>` | 用 still. 打开 `docs/` 下每个 md（预览 / 编辑）并截图 |
-| `scripts/win/resize-check.ps1` | 真实鼠标 120 Hz 拖动窗口右下角缩放（含缩到最小），统计缩放帧率与延迟；先跑 `ZANT_AUTOPLAY` 测动画帧率；检查布局与最小尺寸 |
+| `scripts/win/resize-check.ps1` | 真实鼠标 120 Hz 拖动窗口右下角缩放（含缩到最小），统计缩放帧率与延迟；先跑 `ZANT_AUTOPLAY` 测动画帧率；检查布局与最小尺寸。加 `-Continuous -SegmentSeconds 6` 连续拖动 18 秒，跳过拖动中途的截图停顿 |
 | `scripts/win/scaffold-check.ps1` | 在真实命令行窗口（代码页 936）运行 `zant create`，用 Unicode 按键输入中文标题，检查生成项目并构建、保存无窗口快照 |
 | `scripts/win/hot-check.ps1` | 在真实桌面验证 TSX 热刷新与状态恢复；必须传 `-Work <可删除的测试目录>`，可用 `-Zant` 指定 CLI（脚本会重建 Work 目录） |
 | `scripts/win/stream-resize-check.ps1 -Sse <录制的 SSE>` | `zant-md-stream` 回放真实回复的同时，真实鼠标拖动标题栏移动窗口、拖右下角放大 / 缩到最小 / 还原，每步截图，统计帧时间 |

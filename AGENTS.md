@@ -2,11 +2,13 @@
 
 ## ★ 最高优先级：设计规范 [DESIGN.md](DESIGN.md)
 
-## 项目每个文件代码行数一定要控制在500行左右，要尽量工程化，模块化
-## 这是一个框架，框架中每一个功能都要符合框架应该有的通用性，可复用性，让使用这个框架的开发者开发起来更顺手
+Zant UI 面向 Codex / Claude Code 等 AI 编程工具。默认遵循 Apple HIG 和
+[apple-design-and-animation](.agents/skills/apple-design-and-animation/SKILL.md)，保留 Ant 兼容预设。
+框架功能应通用、可复用，单个代码文件不超过 500 行。通用 Skill 原样同步，不改写其内容。
+TSX 以生成的 `zant.d.ts` 为准，使用原生组件和 `useTheme()`，禁止引入 DOM、div 或 Web CSS。
 
 所有界面与交互的设计、实现和评审都**必须**遵循同目录的 [DESIGN.md](DESIGN.md)（UI/UX 设计指导原则）。
-它的优先级高于本文件中的其他所有条目；与其他约定（包括 antd 风格规范）冲突时以 DESIGN.md 为准。
+它的优先级高于本文件中的其他所有条目；与其他约定冲突时以 DESIGN.md 为准。
 改动界面前先读它；完成后按其第 6 条检查不同窗口尺寸、浅/深色主题和各交互状态。
 
 ## 项目介绍
@@ -33,12 +35,12 @@
 ```bash
 ./scripts/fetch_skia.sh       # 首次准备 Skia 依赖（macOS）
 # Windows: powershell -ExecutionPolicy Bypass -File scripts/fetch_skia_windows.ps1
-cargo build --workspace       # 构建框架、示例和 zant CLI
-cargo test --workspace        # 全部测试（macOS 与 Windows 都要过）
-cargo run -p zant-examples --bin zant-demo       # 声明式示例
-cargo run -p zant-examples --bin zant-gallery    # 命令式组件画廊
-cargo run -p zant-examples --bin zant-components # 全部组件（ZANT_DARK=1 深色）
-cargo build --release --workspace                # Release（看性能、打包用）
+./scripts/cargo.sh build --workspace       # 构建框架、示例和 zant CLI
+./scripts/cargo.sh test --workspace        # 全部测试（macOS 与 Windows 都要过）
+./scripts/cargo.sh run -p zant-examples --bin zant-demo       # 声明式示例
+./scripts/cargo.sh run -p zant-examples --bin zant-gallery    # 命令式组件画廊
+./scripts/cargo.sh run -p zant-examples --bin zant-components # 全部组件（ZANT_DARK=1 深色）
+./scripts/cargo.sh build --release --workspace                # Release（看性能、打包用）
 ```
 
 沙箱 / AI 执行环境里 `~/.cargo` 不可写，**一律用 `./scripts/cargo.sh` 代替 `cargo`**
@@ -81,7 +83,7 @@ crates/
     src/platform/       平台 ABI：AppKit 窗口、PDFKit / Win32 窗口、IMM32、对话框、PDFium
     src/desktop/        桌面集成：多窗口、托盘、全局快捷键、剪贴板、开机启动、单实例
     src/tsx/            TSX 生成代码的运行时（hooks、字符串、内置、定时器、窗口、native 注册表）
-    src/motion/         动效：缓动曲线（antd）、Animated、presence 预设
+    src/motion/         动效：AppleSpring、Animated、presence 和布局过渡
     src/markdown/       Streamdown 移植：remend/ parser/ render/ blocks cache editor html
     src/math/           LaTeX 公式（KaTeX 排版算法，STIX Two Math）、mhchem（\ce / \pu）
     src/pdf/            PDF 阅读器：document text renderer annotations viewer native
@@ -116,19 +118,16 @@ third_party/            Skia 预编译依赖（不提交到 Git）
 
 ## 组件与样式规范
 
-- **所有组件的外观与交互以 Ant Design (antd 5) 为准**：新增或修改组件前先查对应的
-  antd 组件与 design token（尺寸、圆角、间距、颜色、阴影、悬停/按下/禁用/聚焦状态），
-  按 antd 规范实现，不要自创风格。没有对应 antd 组件时，用 antd token 组合出一致的视觉。
-  - 颜色只用 `crates/zant/src/theme/tokens.rs` 中的 antd token（`color_text`、`color_fill_secondary`、
-    `color_bg_elevated`、`color_primary_bg` …），并保证 `antLight` / `antDark` 都正确；
-    TSX 里用 `const theme = useTheme()` 读同名 camelCase 字段（`theme.colorText`、`theme.colorBgContainer`）。
-  - 常用规格：控件高 24/32/40，圆角 4/6/8，弹出层圆角 8、内边距 4、菜单项高 32、
-    左右内边距 12。
-  - 填充色与 antd 一致为**半透明**（`color_fill` .15 / `fill_secondary` .06 /
-    `fill_tertiary` .04 / `fill_quaternary` .02，深色为白色 .18/.12/.08/.04），
-    不要改成不透明色，否则叠在不同底色上会出现两种色调。
+- 新组件先查 Apple HIG 与通用 Skill 的色彩、尺寸、间距和交互规则。框架实现见
+  `crates/zant/src/theme/apple.rs` 和 [主题文档](docs/theme.md)。新应用用 `theme.json` 的 `apple`，
+  旧应用未指定预设时继续用 Ant Design 5。两种预设都应支持浅色 / 深色。
+  - 读取当前 Theme 的语义 token（`color_text`、`color_fill_secondary`、`color_bg_elevated` 等）。
+    TSX 用 `const theme = useTheme()` 读 camelCase 字段（`theme.colorText`、`theme.colorBgContainer`）。
+  - 画布、内容和浮层分层。控件高 24/32/40，Apple 圆角 6/10/14，嵌套用 `concentric_radius`。
+    Ant 兼容圆角 4/6/8，保留已有组件的布局和状态。
+  - 填充色使用主题的半透明值，避免叠在不同底色上出现两种色调。
   - 文字/图标按钮：悬停 `fill_secondary`、按下 `fill`（不要用蓝色 `primary_bg`）；
-  - 焦点环按 antd 的 `:focus-visible`：按钮、开关只在**键盘**聚焦（Tab）时画焦点环，鼠标点击聚焦不画
+  - 焦点环遵循键盘焦点可见规则：按钮、开关只在**键盘**聚焦（Tab）时画焦点环，鼠标点击聚焦不画
     （`Tree.keyboard_modality`，按键置位、指针按下清除）；输入框、下拉框聚焦时的激活边框照常显示；
     `primary_bg` 只用于菜单/列表的“选中项”。
   - 绝对定位元素的 `height_percent` / `width_percent` 优先于组件自带的固定尺寸
@@ -136,7 +135,7 @@ third_party/            Skia 预编译依赖（不提交到 Git）
     会填满父容器）。
   - 绝对定位与 CSS 一致：相对父元素的**含内边距盒子**定位和计算百分比，所以
     全尺寸点击层/悬停底色会覆盖父元素的 padding。
-  - 已按 antd 实现：Button、Input、Checkbox/Switch/Radio、Select、Tabs、Card、Tag、
+  - 既有组件（保留 Ant 兼容）：Button、Input、Checkbox/Switch/Radio、Select、Tabs、Card、Tag、
     Alert、Avatar、Progress、Divider、Tooltip、Dropdown 菜单（`DropdownMenu`）、
     Segmented、Modal、快捷键列表（`ShortcutList`）、全局提示（`Message`）、
     Windows 标题栏按钮（`WindowControls`，运行时自动添加）。全部组件的可交互示例在
@@ -153,9 +152,10 @@ third_party/            Skia 预编译依赖（不提交到 Git）
 
 ## 动效规范（详见 docs/motion.md）
 
-- 动效规格照 antd motion（时长 100/200/300ms 与其缓动曲线），机制是 `crates/zant/src/motion/`：
+- 连续手势用 `zant::motion::{AppleSpring, Spring}`，桌面默认 Smooth，折返保留速度。
+  离散状态保留已有 100/200/300ms 过渡，见 `crates/zant/src/motion/`。
   基于时间戳的 `motion::motion::Animated`、presence（进场/退场）、layout/FLIP（`layout_transition` + `anchor`）。
-- 新组件必须有符合 antd 的状态过渡（悬停/按下/聚焦/选中）：布尔状态是唯一来源，
+- 新组件必须有自然、可中断的状态过渡（悬停/按下/聚焦/选中）：布尔状态是唯一来源，
   在组件的 `animate(data, now, theme)` 里用 `Animated::retarget` 缓动出呈现值供 paint 使用。
 - 弹层、提示、模态用 presence（TSX 容器 `motion="slideUp"` / `motionOrigin` / `layoutTransition`；
   Rust `ui::Style { motion: Some(zant::motion::motion::Presence::SlideUp), .. }`），
@@ -265,7 +265,7 @@ ui::styled(node, ui::Style {
 - 性能优先：流式场景用 `markdown::Cache` + `markdown::streamdown`（块级解析缓存 +
   `ui::memo`），不要每帧整篇解析。
 - `ui::memo` 子树内的回调上下文必须比帧活得久（用缓存条目的 `Rc`），不要借用帧上下文。
-- 数学排版改动参照 KaTeX 源码与字体参数，并用 `cargo run -p zant-examples --bin zant-math` 截图检查。
+- 数学排版改动参照 KaTeX 源码与字体参数，并用 `./scripts/cargo.sh run -p zant-examples --bin zant-math` 截图检查。
 - 预览默认可选择复制（`RenderOptions.selectable`，框架能力 `BoxOptions.selectable`）：新增渲染内容时，
   非正文（行号、标题栏、标记符号）用 `unselectable = true` 排除，嵌入绘制用 `RichSpan.copy` /
   `ui::vector(ui::VectorOptions { copy, .. })` 提供复制文本（公式为 LaTeX 源码）。
@@ -317,11 +317,11 @@ ui::styled(node, ui::Style {
 - PDF 页面由阅读器后台线程渲染并按页 / 缩放 / 分块缓存；不要每帧渲染 PDF。
 - 避免在 render 内做文件 I/O、网络、睡眠或大分配。
 - 新增分配必须跟随节点/帧生命周期释放。
-- 修改热点路径后运行 `cargo test --workspace`，并检查内存/时间回归：Release 构建下用
+- 修改热点路径后运行 `./scripts/cargo.sh test --workspace`，并检查内存/时间回归：Release 构建下用
   `ZANT_FRAME_STATS=1`（`zant-components` 配合 `ZANT_AUTOPLAY=quiet`）看每帧耗时，单帧应远低于
   16.7 ms；Windows 上用 `scripts/win/resize-check.ps1` 测拖动缩放帧率（应跟满刷新率）。
 - 每帧路径里不要写 stderr（Windows 上每行约 10 ms）。
-- 测试：`cargo test --workspace` 全绿（macOS 与 Windows 都要过）；新增行为应补测试。
+- 测试：`./scripts/cargo.sh test --workspace` 全绿（macOS 与 Windows 都要过）；新增行为应补测试。
   不要删减已有测试（含 remend 522 条、mhchem 823 条夹具）。
 - 文字排版缓存：`TextData` / `RichTextData` 保留当前与上一个宽度的排版，测量自然宽度走独立缓存
   （`measure_width` / `natural_width`）；不要在测量路径里调 `ensure_layout` 换宽度，否则每帧会重排所有文字。
@@ -385,7 +385,7 @@ ui::styled(node, ui::Style {
 ## 已知限制
 
 - Windows 输入法走 IMM32；TSF 专有能力（重新转换等）未实现。Windows 仅 x64。
-- 内置 `ant_light` / `ant_dark`；应用可通过 `App::theme` / TSX `useTheme` 跟随系统或固定主题。
+- 内置 `apple_light` / `apple_dark` 和兼容的 `ant_light` / `ant_dark`；应用可通过 `App::theme` / TSX `useTheme` 跟随系统或固定主题。
 - Flex 纵向 wrap、wrap-reverse、auto/calc 未支持。
 - Select/Tabs 为基础实现。
 - 真实 macOS 拼音输入法未自动化端到端验证（Windows 微软拼音已由冒烟测试覆盖）。

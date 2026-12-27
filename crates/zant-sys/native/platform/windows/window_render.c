@@ -76,7 +76,8 @@ void zant_modal_tick(ZantWindow *w) {
     /* As long as WM_SIZE advances the animation, a timer frame would take
        the next resize frame's vsync. Keep animating when the size settles. */
     const long long now = zant_now_us();
-    if (w->animating && now - w->last_resize_us >= 50000 && now - w->last_frame_us >= 8000) {
+    if ((w->animating || w->deferred_redraw) && now - w->last_resize_us >= 50000 &&
+        now - w->last_frame_us >= 8000) {
         if (w->trace.active) ++w->trace.timer_fired;
         zant_update_frame(w, ZANT_FRAME_MODAL_TIMER);
     } else if (w->trace.active) {
@@ -96,6 +97,13 @@ void zant_request(ZantWindow *w) {
         else ++w->trace.requests_outside_draw;
     }
     if (!w->hwnd || w->closing) return;
+    /* A background completion must not queue a paint at the old size
+       between two WM_SIZE frames. The next size, modal timer or exit
+       consumes it, even if no animation is active. */
+    if (w->in_size_move && zant_now_us() - w->last_resize_us < 50000) {
+        w->deferred_redraw = true;
+        return;
+    }
     if (!zant_backgrounded(w)) {
         InvalidateRect(w->hwnd, NULL, FALSE);
     } else if (!w->hidden_frame_pending) {
@@ -173,6 +181,7 @@ void zant_render(ZantWindow *w, HDC dc, ZantFrameSource source) {
         }
         renderer = w->background_renderer;
     }
+    w->deferred_redraw = false;
     w->in_draw = true;
     /* a minimized window has no client area: it keeps its restored size */
     if (!IsIconic(w->hwnd)) zant_update_client_size(w);

@@ -36,18 +36,105 @@ impl App for SegState {
     }
 }
 
+fn settle(h: &mut Harness) {
+    for _ in 0..90 {
+        if h.runtime.tree.animating.is_empty() {
+            break;
+        }
+        advance(16);
+        h.frame();
+        assert!(!h.runtime.needs_build);
+    }
+    assert!(h.runtime.tree.animating.is_empty());
+    assert_eq!(h.runtime.next_delay_ms, -1);
+}
+
 #[test]
-fn segmented_thumb_slides_with_flip_resizing_does_not_animate() {
+fn segmented_thumb_springs_between_items_and_repositions_on_resize() {
     let _guard = lock();
     let _restore = RestoreEnabled(enabled());
     set_enabled(true);
     let mut h = Harness::init(SegState { selected: 0 });
     h.frame();
     let thumb = h.find("seg-thumb");
+    let start = h.runtime.tree.bounds(thumb);
+    let theme = h.runtime.tree.theme;
+    let pixel = |h: &Harness, x: f32| {
+        h.renderer
+            .pixel_at((x + 3.0) as usize, (start.y + 10.0) as usize)
+            .unwrap()
+    };
+    h.runtime.app_state_mut::<SegState>().selected = 2;
+    h.runtime.invalidate();
+    h.frame();
+    let end = h.runtime.tree.bounds(thumb);
+    assert!(end.x > start.x);
+    assert_eq!(pixel(&h, start.x), theme.color_bg_elevated);
+    assert_eq!(pixel(&h, end.x), theme.color_bg_layout);
+    assert_eq!(h.runtime.next_delay_ms, 16);
+    advance(32);
+    h.frame();
+    assert_eq!(pixel(&h, start.x), theme.color_bg_layout);
+    assert_eq!(pixel(&h, end.x), theme.color_bg_layout);
+    settle(&mut h);
+    assert_eq!(pixel(&h, end.x), theme.color_bg_elevated);
+    h.frame_at(360.0, 300.0);
+    assert_ne!(h.runtime.tree.bounds(thumb).x, end.x);
+    assert!(h.runtime.tree.animating.is_empty());
+}
+
+// Keep explicit anchor + FLIP coverage independent of the native spring.
+struct FlipState {
+    selected: u16,
+}
+
+impl App for FlipState {
+    fn render(&mut self) -> Node {
+        let theme = zant::theme::tokens::ant_light();
+        let thumb = styled(
+            column(BoxOptions {
+                key: Some("seg-thumb".into()),
+                ..Default::default()
+            }),
+            Style {
+                absolute: Some(true),
+                anchor: Some(self.selected),
+                background: Some(theme.color_bg_elevated),
+                layout_transition: Some(linear(300)),
+                ..Default::default()
+            },
+        );
+        let item = || {
+            column(BoxOptions {
+                width: Some(48.0),
+                height: Some(24.0),
+                ..Default::default()
+            })
+        };
+        column(BoxOptions {
+            align_items: zant::flex::Align::Center,
+            children: vec![ui::row(BoxOptions {
+                background: Some(theme.color_bg_layout),
+                children: vec![thumb, item(), item(), item()],
+                ..Default::default()
+            })],
+            ..Default::default()
+        })
+    }
+}
+
+#[test]
+fn segmented_thumb_slides_with_flip_resizing_does_not_animate() {
+    let _guard = lock();
+    let _restore = RestoreEnabled(enabled());
+    set_enabled(true);
+    let mut h = Harness::init(FlipState { selected: 0 });
+    h.frame();
+    let thumb = h.find("seg-thumb");
     assert!(!h.anim(thumb).flip_active);
     let x0 = h.runtime.tree.get(thumb).bounds.x;
 
-    h.runtime.app_state_mut::<SegState>().selected = 2;
+    h.runtime.app_state_mut::<FlipState>().selected = 2;
     h.runtime.invalidate();
     h.frame();
     assert!(h.runtime.tree.get(thumb).bounds.x > x0);
@@ -254,17 +341,18 @@ fn modal_and_message_presence_work_end_to_end_headless() {
     let mut h = Harness::init(OverlayState { show: false });
     h.frame();
 
-    // enter: antd fade (overlay), zoom-big (card) and move-up (message)
+    // The overlay fades its whole subtree and scales the centered panel.
     h.runtime.app_state_mut::<OverlayState>().show = true;
     h.runtime.invalidate();
     h.frame();
     let overlay = h.find("modal");
+    let center = h.find("modal-center");
     let card = h.find("modal-card");
     let pill = h.find("message");
     assert_eq!(h.anim(overlay).fx.opacity, 0.0, "fade starts hidden");
-    let card_fx = h.anim(card).fx;
-    assert_eq!(card_fx.opacity, 0.0);
-    assert!((card_fx.scale_x - 0.8).abs() <= 1e-4, "zoom starts at 0.8");
+    let card_fx = h.anim(center).fx;
+    assert_eq!(card_fx.opacity * h.anim(overlay).fx.opacity, 0.0);
+    assert!((card_fx.scale_x - 0.94).abs() <= 1e-4);
     let pill_fx = h.anim(pill).fx;
     assert_eq!(pill_fx.opacity, 0.0);
     assert!((pill_fx.dy + 8.0).abs() <= 1e-4, "move-up starts 8 px low");
@@ -274,15 +362,14 @@ fn modal_and_message_presence_work_end_to_end_headless() {
     h.frame();
     let overlay_opacity = h.anim(overlay).fx.opacity;
     assert!(overlay_opacity > 0.0 && overlay_opacity < 1.0);
-    let card_scale = h.anim(card).fx.scale_x;
-    assert!(card_scale > 0.8 && card_scale < 1.0);
+    let card_scale = h.anim(center).fx.scale_x;
+    assert!(card_scale > 0.94 && card_scale < 1.0);
     let pill_dy = h.anim(pill).fx.dy;
     assert!(pill_dy < 0.0 && pill_dy > -8.0);
 
-    advance(200);
-    h.frame();
+    settle(&mut h);
     assert!(h.anim(overlay).fx.is_identity());
-    assert!(h.anim(card).fx.is_identity());
+    assert!(h.anim(center).fx.is_identity());
     assert!(h.anim(pill).fx.is_identity());
     assert!(h.runtime.tree.animating.is_empty());
     assert_eq!(h.runtime.next_delay_ms, -1);
@@ -317,8 +404,11 @@ fn modal_and_message_presence_work_end_to_end_headless() {
         "the exiting overlay still paints"
     );
     assert_eq!(h.runtime.next_delay_ms, 16);
-    advance(250);
+    advance(16);
     h.frame();
+    assert!(h.anim(center).fx.scale_x < 1.0);
+    assert!(h.anim(overlay).fx.opacity < 1.0);
+    settle(&mut h);
     assert!(h.find_alive("modal").is_none(), "the overlay was freed");
     assert!(h.find_alive("modal-card").is_none());
     assert!(h.find_alive("message").is_none());
@@ -357,5 +447,41 @@ fn snapshot_and_reduce_motion_disable_transitions() {
     );
     assert!(h.runtime.tree.free_ids.contains(&panel_id));
     assert!(h.runtime.tree.animating.is_empty());
+    assert_eq!(h.runtime.next_delay_ms, -1);
+}
+
+#[test]
+fn native_springs_snap_in_the_same_frame_with_reduced_motion() {
+    let _guard = lock();
+    let _restore = RestoreEnabled(enabled());
+    set_enabled(false);
+    let mut h = Harness::init(SegState { selected: 0 });
+    h.frame();
+    h.runtime.app_state_mut::<SegState>().selected = 2;
+    h.runtime.invalidate();
+    h.frame();
+    let end = h.runtime.tree.bounds(h.find("seg-thumb"));
+    assert_eq!(
+        h.renderer
+            .pixel_at((end.x + 3.0) as usize, (end.y + 10.0) as usize),
+        Some(h.runtime.tree.theme.color_bg_elevated)
+    );
+    assert!(h.runtime.tree.animating.is_empty());
+    assert_eq!(h.runtime.next_delay_ms, -1);
+
+    let mut h = Harness::init(OverlayState { show: false });
+    h.frame();
+    h.runtime.app_state_mut::<OverlayState>().show = true;
+    h.runtime.invalidate();
+    h.frame();
+    for key in ["modal", "modal-center"] {
+        let node = h.runtime.tree.get(h.find(key));
+        assert!(node.anim.is_none_or(|a| a.fx.is_identity()));
+    }
+    assert!(h.runtime.tree.animating.is_empty());
+    h.runtime.app_state_mut::<OverlayState>().show = false;
+    h.runtime.invalidate();
+    h.frame();
+    assert!(h.find_alive("modal").is_none());
     assert_eq!(h.runtime.next_delay_ms, -1);
 }

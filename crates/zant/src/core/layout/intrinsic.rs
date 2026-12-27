@@ -161,6 +161,7 @@ pub(crate) fn intrinsic_width(
             }
         }
         NodeKind::Input => input_measure_width(&style),
+        NodeKind::Slider => style.width.unwrap_or(160.0),
         NodeKind::Toggle => {
             let enabled = nodes[id].enabled;
             match &mut nodes[id].data {
@@ -270,6 +271,7 @@ pub(crate) fn intrinsic_height(nodes: &mut Nodes<'_>, id: NodeId, width: f32, th
             }
         }
         NodeKind::Input => input_measure_height(&style),
+        NodeKind::Slider => 32.0,
         NodeKind::Toggle => crate::components::toggle::measure_height(&style),
         NodeKind::Image => match &nodes[id].data {
             NodeData::Image(data) => crate::components::image::measure_height(&style, data, width),

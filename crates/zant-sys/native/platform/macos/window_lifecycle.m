@@ -292,7 +292,7 @@ ZantWindow *zant_window_create(const char *title, const ZantWindowOptions *optio
             CAMetalLayer *metal_layer = (CAMetalLayer *)view.layer;
             metal_layer.device = MTLCreateSystemDefaultDevice();
             metal_layer.pixelFormat = MTLPixelFormatBGRA8Unorm;
-            metal_layer.framebufferOnly = YES;
+            metal_layer.framebufferOnly = NO;
             metal_layer.opaque = YES;
             metal_layer.contentsScale = scale;
             metal_layer.drawableSize = CGSizeMake((CGFloat)window->width_px, (CGFloat)window->height_px);

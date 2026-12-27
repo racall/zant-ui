@@ -21,6 +21,11 @@ impl Runtime {
     /// "redraw needed" flag. The native host calls it from
     /// `HostHandler::event`; tests inject events directly.
     pub fn dispatch(&mut self, event: Event) -> i32 {
+        if let Some(stats) = self.frame_stats.as_mut()
+            && matches!(event, Event::PointerDown(_) | Event::PointerUp(_))
+        {
+            stats.pointer_requested(crate::platform::platform::monotonic_us());
+        }
         self.dispatch_depth += 1;
         let prev_owner = crate::ui::set_command_owner(Some(self.owner_ptr()));
         self.sample_clock();

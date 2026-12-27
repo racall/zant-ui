@@ -69,6 +69,11 @@ pub struct Element {
     pub text_style: text::Style,
     pub button_type: ButtonType,
     pub button_size: ButtonSize,
+    #[doc(hidden)]
+    pub segment_thumb: bool,
+    #[doc(hidden)]
+    pub modal_overlay: bool,
+    pub slider: Option<Box<super::SliderOptions>>,
     pub toggle_kind: ToggleKind,
     pub checked: bool,
     pub controlled: bool,
@@ -156,6 +161,9 @@ impl Default for Element {
             text_style: text::Style::default(),
             button_type: ButtonType::Default,
             button_size: ButtonSize::Middle,
+            segment_thumb: false,
+            modal_overlay: false,
+            slider: None,
             toggle_kind: ToggleKind::Checkbox,
             checked: false,
             controlled: false,

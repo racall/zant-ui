@@ -77,6 +77,7 @@ pub fn event(g: &mut Generator<'_>, e: &ast::Expr, prop: &tags::Prop, loc: ast::
                 let valid = match prop.kind {
                     Kind::TextAction => ty == Type::String,
                     Kind::BoolAction => ty == Type::Boolean,
+                    Kind::NumberAction => ty.integer() || ty.float(),
                     Kind::IndexAction => ty.integer() || ty.float(),
                     _ => false,
                 };
@@ -200,7 +201,7 @@ pub fn event(g: &mut Generator<'_>, e: &ast::Expr, prop: &tags::Prop, loc: ast::
 pub(super) fn optional_event(kind: Kind) -> bool {
     matches!(
         kind,
-        Kind::Action | Kind::TextAction | Kind::BoolAction | Kind::IndexAction
+        Kind::Action | Kind::TextAction | Kind::BoolAction | Kind::NumberAction | Kind::IndexAction
     )
 }
 
@@ -233,7 +234,12 @@ pub fn optional_event_value(
         return Ok(format!("if {test} {{ {then} }} else {{ {otherwise} }}"));
     }
     if crate::codegen::components::optional_forwarded_prop(g, e, kind, e.loc)? {
-        return Ok(expr::emit(g, c, e, None, false)?.code);
+        let code = expr::emit(g, c, e, None, false)?.code;
+        return Ok(if kind == Kind::NumberAction {
+            format!("({code}).map(ui::NumberAction::from)")
+        } else {
+            code
+        });
     }
     Ok(format!("Some({})", event_value(g, c, e, kind)?))
 }
@@ -248,7 +254,12 @@ pub fn event_value(
     // A child component's callback prop forwarded to a ui event already is
     // the action value (`onClick={props.onSave}`).
     if crate::codegen::components::forwarded_prop(g, e, kind, e.loc)? {
-        return Ok(expr::emit(g, c, e, None, false)?.code);
+        let code = expr::emit(g, c, e, None, false)?.code;
+        return Ok(if kind == Kind::NumberAction {
+            format!("ui::NumberAction::from({code})")
+        } else {
+            code
+        });
     }
     let events = g.events.clone();
     for event in events {
@@ -272,6 +283,7 @@ pub fn event_value(
                 Kind::Action => (String::new(), String::new()),
                 Kind::TextAction => (", v: &str".to_owned(), "v".to_owned()),
                 Kind::BoolAction => (", v: bool".to_owned(), "v".to_owned()),
+                Kind::NumberAction => (", v: f64".to_owned(), "v".to_owned()),
                 Kind::IndexAction => (", v: usize".to_owned(), "v".to_owned()),
                 _ => {
                     return fail(

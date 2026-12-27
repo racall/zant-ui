@@ -17,6 +17,7 @@ pub(super) const TAG_ORDER: &[&str] = &[
     "link",
     "input",
     "checkbox",
+    "slider",
     "switch",
     "radio_group",
     "tabs",

@@ -39,6 +39,8 @@ pub enum Kind {
     TextAction,
     /// `actions::IndexAction` (`(index: usize) => void`).
     IndexAction,
+    /// A fractional numeric value (TSX number).
+    NumberAction,
     /// `ui::Node` field (required unless optional): an element expression.
     Node,
     /// `?ui::Node` field: an element expression, or `null`.

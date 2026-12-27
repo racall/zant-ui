@@ -13,6 +13,7 @@
 #include "include/ports/SkCFObject.h"
 #include "include/ports/SkFontMgr_mac_ct.h"
 
+#import <AppKit/AppKit.h>
 #import <Metal/Metal.h>
 #import <QuartzCore/CAMetalLayer.h>
 
@@ -24,6 +25,11 @@ struct ZantGpu {
 };
 
 namespace zant_platform {
+
+bool reduce_transparency() {
+    // Headless raster tests run on worker threads without an AppKit run loop.
+    return NSThread.isMainThread && NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceTransparency;
+}
 
 sk_sp<SkFontMgr> make_font_mgr() {
     return SkFontMgr_New_CoreText(nullptr);
@@ -62,13 +68,13 @@ sk_sp<SkSurface> gpu_begin_frame(ZantRenderer *renderer) {
     id<MTLTexture> texture = drawable.texture;
     GrMtlTextureInfo texture_info;
     texture_info.fTexture = sk_cfp<GrMTLHandle>((__bridge_retained GrMTLHandle)texture);
-    GrBackendRenderTarget target =
-            GrBackendRenderTargets::MakeMtl((int)texture.width, (int)texture.height, texture_info);
+    auto target = GrBackendTextures::MakeMtl((int)texture.width, (int)texture.height,
+                                             skgpu::Mipmapped::kNo, texture_info);
     SkSurfaceProps props(0, kUnknown_SkPixelGeometry);
-    auto surface = SkSurfaces::WrapBackendRenderTarget(renderer->gr_context.get(), target,
-                                                       kTopLeft_GrSurfaceOrigin,
-                                                       kBGRA_8888_SkColorType,
-                                                       SkColorSpace::MakeSRGB(), &props);
+    auto surface = SkSurfaces::WrapBackendTexture(renderer->gr_context.get(), target,
+                                                   kTopLeft_GrSurfaceOrigin, 1,
+                                                   kBGRA_8888_SkColorType,
+                                                   SkColorSpace::MakeSRGB(), &props);
     if (!surface) return nullptr;
     gpu->drawable = (__bridge_retained GrMTLHandle)drawable;
     return surface;
@@ -132,7 +138,7 @@ ZantRenderer *zant_renderer_create_metal(void *metal_layer_handle, int pixel_wid
 
         layer.device = device;
         layer.pixelFormat = MTLPixelFormatBGRA8Unorm;
-        layer.framebufferOnly = YES;
+        layer.framebufferOnly = NO; // sample the drawable for glass and GPU captures
         layer.opaque = YES;
         layer.drawableSize = CGSizeMake(pixel_width, pixel_height);
 

@@ -60,7 +60,21 @@ impl Tree {
 
     fn paint_node_inner(&mut self, id: NodeId, canvas: Canvas) {
         let index = id as usize;
-        let bounds = self.nodes[index].bounds;
+        let node = &self.nodes[index];
+        let mut bounds = node.bounds;
+        if let Some(thumb) = node.container().and_then(|d| d.segment.as_ref())
+            && let Some(parent) = node.parent
+        {
+            if thumb.value() != f32::from(node.style.anchor.unwrap_or(0)) {
+                bounds = crate::components::segments::interpolate(self, parent, thumb.value())
+                    .unwrap_or(bounds);
+            }
+            // The indicator is a leaf painted before the labels. Sample the
+            // track before any solid background or shadow obscures it.
+            if crate::components::segments::paint_lens(canvas, bounds, node, thumb.lifted()) {
+                return;
+            }
+        }
         let Some(anim) = self.nodes[index].anim else {
             self.paint_node_content(id, canvas, bounds);
             return;
@@ -178,6 +192,7 @@ impl Tree {
             NodeKind::Input => {
                 crate::components::input::paint(&mut self.nodes[index], canvas, theme);
             }
+            NodeKind::Slider => crate::components::slider::paint(&self.nodes[index], canvas, theme),
             NodeKind::Toggle => {
                 crate::components::toggle::paint(&mut self.nodes[index], canvas, theme);
             }
@@ -230,13 +245,16 @@ impl Tree {
             canvas.save();
             canvas.clip_rect(rect);
         }
-        let children = self.nodes[index].children.clone();
+        // Paint never edits the hierarchy. Copy one id at a time instead
+        // of allocating a fresh vector for every container on every frame.
+        let children = 0..self.nodes[index].children.len();
         if self.nodes[index].style.scroll {
             // scroll containers: skip children far outside the viewport
             let bounds = self.nodes[index].bounds;
             let top = bounds.y - 64.0;
             let bottom = bounds.y + bounds.height + 64.0;
-            for child in children {
+            for i in children {
+                let child = self.nodes[index].children[i];
                 let child_bounds = self.nodes[child as usize].bounds;
                 if child_bounds.y > bottom || child_bounds.y + child_bounds.height < top {
                     continue;
@@ -244,7 +262,8 @@ impl Tree {
                 self.paint_node(child, canvas);
             }
         } else {
-            for child in children {
+            for i in children {
+                let child = self.nodes[index].children[i];
                 self.paint_node(child, canvas);
             }
         }

@@ -30,6 +30,11 @@ pub fn action_value(
             ", value: &str".to_owned(),
             ", value".to_owned(),
         ),
+        tags::Kind::NumberAction => (
+            "ui::NumberAction",
+            ", value: f64".to_owned(),
+            ", value".to_owned(),
+        ),
         tags::Kind::IndexAction => (
             "ui::IndexAction",
             ", index: usize".to_owned(),

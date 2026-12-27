@@ -5,7 +5,7 @@ use super::*;
 pub fn is_action(kind: Kind) -> bool {
     matches!(
         kind,
-        Kind::Action | Kind::TextAction | Kind::BoolAction | Kind::IndexAction
+        Kind::Action | Kind::TextAction | Kind::BoolAction | Kind::NumberAction | Kind::IndexAction
     )
 }
 
@@ -14,6 +14,7 @@ pub fn action_type(kind: Kind) -> Type {
         Kind::Action => Type::Void,
         Kind::TextAction => Type::String,
         Kind::BoolAction => Type::Boolean,
+        Kind::NumberAction => Type::F64,
         Kind::IndexAction => Type::Usize,
         _ => Type::Void,
     }
@@ -25,6 +26,7 @@ pub fn action_builder(kind: Kind) -> &'static str {
         Kind::Action => "action",
         Kind::TextAction => "text_action",
         Kind::BoolAction => "bool_action",
+        Kind::NumberAction => "number_action",
         Kind::IndexAction => "index_action",
         _ => "action",
     }
@@ -36,6 +38,7 @@ pub fn action_signature(kind: Kind) -> &'static str {
         Kind::Action => "() => void",
         Kind::TextAction => "(value: string) => void",
         Kind::BoolAction => "(checked: boolean) => void",
+        Kind::NumberAction => "(value: f64) => void",
         Kind::IndexAction => "(index: usize) => void",
         _ => "() => void",
     }
@@ -68,6 +71,14 @@ pub fn emit_setter(g: &mut Generator<'_>, m: &Method) -> Result<String> {
             },
         ),
         Kind::BoolAction => ("bool", "value".to_owned()),
+        Kind::NumberAction => (
+            "f64",
+            if state.ty == Type::F64 {
+                "value".to_owned()
+            } else {
+                format!("value as {}", state.ty.rust(g))
+            },
+        ),
         Kind::IndexAction => (
             "usize",
             if state.ty == Type::Usize {

@@ -108,6 +108,33 @@ impl IndexAction {
     }
 }
 
+/// `ui::number_action`: a numeric control value.
+#[derive(Clone)]
+pub struct NumberAction(Rc<NumberActionFn>);
+
+type NumberActionFn = dyn Fn(&mut ActionCx<'_>, f64);
+
+impl From<Rc<NumberActionFn>> for NumberAction {
+    fn from(callback: Rc<NumberActionFn>) -> Self {
+        Self(callback)
+    }
+}
+
+impl NumberAction {
+    pub fn new(callback: impl Fn(&mut ActionCx<'_>, f64) + 'static) -> NumberAction {
+        NumberAction(Rc::new(callback))
+    }
+
+    pub fn call(&self, cx: &mut ActionCx<'_>, value: f64) {
+        note_ran();
+        (self.0)(cx, value);
+    }
+}
+
+pub fn number_action<S: 'static>(callback: impl Fn(&mut S, f64) + 'static) -> NumberAction {
+    NumberAction::new(move |cx, value| callback(cx.state::<S>(), value))
+}
+
 /// Reports a byte range, e.g. an input selection `(anchor, cursor)`.
 #[derive(Clone)]
 pub struct RangeAction(Rc<RangeActionFn>);

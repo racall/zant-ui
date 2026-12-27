@@ -8,6 +8,7 @@
 #include "include/core/SkRRect.h"
 
 #include <algorithm>
+#include <cmath>
 
 namespace zant_skia {
 
@@ -55,7 +56,9 @@ void zant_canvas_save(ZantCanvas *canvas) {
 }
 
 void zant_canvas_restore(ZantCanvas *canvas) {
-    if (canvas && canvas->canvas) canvas->canvas->restore();
+    if (!canvas || !canvas->canvas) return;
+    canvas->canvas->restore();
+    if (canvas->layer_depth > canvas->canvas->getSaveCount()) canvas->layer_depth = 0;
 }
 
 void zant_canvas_translate(ZantCanvas *canvas, float x, float y) {
@@ -70,6 +73,8 @@ void zant_canvas_save_layer_alpha(ZantCanvas *canvas, float x, float y, float wi
     if (!canvas || !canvas->canvas) return;
     SkRect bounds = SkRect::MakeXYWH(x, y, width, height);
     canvas->canvas->saveLayerAlphaf(&bounds, alpha);
+    // getSurface() exposes the root, not an in-progress opacity layer.
+    if (!canvas->layer_depth) canvas->layer_depth = canvas->canvas->getSaveCount();
 }
 
 void zant_canvas_clip_rect(ZantCanvas *canvas, float x, float y, float width, float height) {
@@ -107,6 +112,24 @@ void zant_canvas_fill_round_rect(ZantCanvas *canvas, float x, float y, float wid
 void zant_canvas_stroke_round_rect(ZantCanvas *canvas, float x, float y, float width, float height,
                                    float radius, uint32_t color, float stroke_width) {
     if (!canvas || !canvas->canvas) return;
+    // Neutral Apple separators only. Keep focus rings, animated colors and
+    // transparent strokes intact. Snap in device space after translation.
+    const unsigned alpha = SkColorGetA(color), rgb = color & 0xffffff;
+    if (stroke_width > 0.f && stroke_width <= 1.f && (rgb == 0 || rgb == 0xffffff) &&
+        alpha >= 20 && alpha <= 33) {
+        auto *c = canvas->canvas;
+        const auto m = c->getTotalMatrix();
+        if (m.isScaleTranslate() && m.getMaxScale() < 1.5f) {
+            auto r = m.mapRect(SkRect::MakeXYWH(x, y, width, height));
+            auto snap = [](float v) { return std::floor(v) + 0.5f; };
+            r.setLTRB(snap(r.left()), snap(r.top()), snap(r.right()), snap(r.bottom()));
+            SkAutoCanvasRestore restore(c, true);
+            c->resetMatrix();
+            const float rad = radius * m.getMinScale();
+            c->drawRoundRect(r, rad, rad, stroke_paint(SkColorSetA(color, std::max(26u, alpha)), 1.f));
+            return;
+        }
+    }
     canvas->canvas->drawRRect(make_rrect(x, y, width, height, radius),
                               stroke_paint(color, std::max(0.5f, stroke_width)));
 }

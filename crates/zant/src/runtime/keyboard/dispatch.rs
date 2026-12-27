@@ -120,6 +120,15 @@ impl Runtime {
                 }
                 0
             }
+            crate::core::node::NodeKind::Slider => {
+                if let NodeData::Slider(data) = &self.tree.get(id).data
+                    && let Some(next) = data.key(k.key)
+                {
+                    self.change_slider(id, next);
+                    return 1;
+                }
+                0
+            }
             crate::core::node::NodeKind::Toggle => {
                 if k.key == Key::Enter || events::character_equals(k.key, b' ') {
                     let (kind, checked) = {

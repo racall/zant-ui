@@ -33,7 +33,13 @@ impl Runtime {
                     }
                     data.hover_visual = element.hover_visual;
                 }
-                if element.pointer.is_none() && self.pointer_capture == Some(id) {
+                if element.segment_thumb && layout_changed {
+                    self.tree.poke(id);
+                }
+                if !element.segment_thumb
+                    && element.pointer.is_none()
+                    && self.pointer_capture == Some(id)
+                {
                     self.pointer_capture = None;
                 }
             }
@@ -103,6 +109,9 @@ impl Runtime {
                         || data.text_align != element.text_style.text_align
                         || data.label_padding != element.label_padding
                     {
+                        layout_changed |= data.icon != element.icon
+                            || data.icon_size != element.icon_size
+                            || data.label_padding != element.label_padding;
                         data.icon = element.icon;
                         data.icon_size = element.icon_size;
                         data.text_color = element.text_color;
@@ -314,6 +323,14 @@ impl Runtime {
                     paint_changed = true;
                 }
             }
+            crate::core::node::NodeKind::Slider => {
+                if let NodeData::Slider(data) = &mut self.tree.get_mut(id).data
+                    && let Some(options) = element.slider.as_deref()
+                    && data.patch(options)
+                {
+                    self.tree.poke(id);
+                }
+            }
             crate::core::node::NodeKind::Toggle => {
                 let label_changed = {
                     let NodeData::Toggle(data) = &self.tree.get(id).data else {
@@ -335,7 +352,19 @@ impl Runtime {
                     let NodeData::Toggle(data) = &mut node.data else {
                         return layout_changed;
                     };
-                    if data.kind != element.toggle_kind {
+                    let kind_changed = data.kind != element.toggle_kind;
+                    if kind_changed {
+                        if self.pointer_capture == Some(id) {
+                            self.pointer_capture = None;
+                            data.pressed = false;
+                        }
+                        data.thumb = (element.toggle_kind
+                            == crate::core::node::ToggleKind::SwitchControl)
+                            .then(|| {
+                                Box::new(crate::components::interaction::Track::new(f64::from(
+                                    element.checked,
+                                )))
+                            });
                         data.kind = element.toggle_kind;
                         layout_changed = true;
                         paint_changed = true;
@@ -346,7 +375,7 @@ impl Runtime {
                         layout_changed = true;
                         paint_changed = true;
                     }
-                    checked_changed = data.checked != element.checked;
+                    checked_changed = kind_changed || data.checked != element.checked;
                     if checked_changed {
                         data.checked = element.checked;
                         paint_changed = true;

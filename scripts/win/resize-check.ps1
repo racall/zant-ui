@@ -9,7 +9,9 @@ param(
     [string]$Exe = "",
     [string]$Arguments = "",
     [string]$Out = "",
-    [string]$WorkDir = ""
+    [string]$WorkDir = "",
+    [ValidateRange(2, 20)][int]$SegmentSeconds = 2,
+    [switch]$Continuous
 )
 # defaults here: $PSScriptRoot is empty inside param() on Windows PowerShell 5.1
 if (!$Exe) { $Exe = (Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) "target\debug\zant-components.exe") }
@@ -77,8 +79,8 @@ $x0 = $r.R - 4; $y0 = $r.B - 4
 Start-Sleep -Milliseconds 300
 [ZantAuto]::mouse_event(0x2, 0, 0, 0, [IntPtr]::Zero)
 Start-Sleep -Milliseconds 200
-# 120 cursor moves per second: grow (2 s), shrink below the minimum (2 s),
-# grow again (2 s); screenshots between the phases while the button is held
+# 120 cursor moves per second: grow, shrink below the minimum,
+# grow again (default 2 s per segment); screenshots between the phases while the button is held
 $dx = New-Object System.Collections.Generic.List[int]; $dy = New-Object System.Collections.Generic.List[int]
 function Segment($fromX, $fromY, $toX, $toY, $steps) {
     for ($i = 1; $i -le $steps; $i++) { $dx.Add([int]($fromX + ($toX - $fromX) * $i / $steps)); $dy.Add([int]($fromY + ($toY - $fromY) * $i / $steps)) }
@@ -88,10 +90,12 @@ $dragMs = 0
 $moves = 0
 foreach ($seg in @(@(0, 0, 360, 240, "01-growing"), @(360, 240, -840, -600, "02-shrinking"), @(-840, -600, -100, -40, "03-growing-again"))) {
     $dx.Clear(); $dy.Clear()
-    Segment $seg[0] $seg[1] $seg[2] $seg[3] (2 * $hz)
+    Segment $seg[0] $seg[1] $seg[2] $seg[3] ($SegmentSeconds * $hz)
     $dragMs += [ZantResize]::Drag($x0, $y0, $dx.ToArray(), $dy.ToArray(), $hz)
     $moves += $dx.Count
-    Shot $app $seg[4]
+    # Keep the drag uninterrupted for frame-rate runs. The default visual
+    # check still captures each intermediate size.
+    if (!$Continuous) { Shot $app $seg[4] }
 }
 $path = 1..$moves
 [ZantAuto]::mouse_event(0x4, 0, 0, 0, [IntPtr]::Zero)

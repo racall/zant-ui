@@ -261,3 +261,21 @@ fn list_key_extractor_hashes_strings_and_follow_scrolls() {
         .assert_render("return zant::core::hash::hash(0, (todo.clone().id.clone()).as_str());")
         .assert_render("self._list1.borrow_mut().follow(0, tsx::list_index(2.0f64), ui::ListScrollPosition::End);");
 }
+
+#[test]
+fn slider_accepts_numbers_and_rejects_boolean_handlers() {
+    let generated = compiled(
+        r#"function App() {
+            return <Slider min={-1} max={1} step={0.25} value={gain} onChange={(v) => setGain(v)} />;
+        }"#,
+        vec![number_state("gain", "setGain", Type::F64)],
+    );
+    generated
+        .assert_render("ui::slider(ui::SliderOptions")
+        .assert_render("ui::number_action(|s: &mut App, v: f64|");
+    let message = diagnostic(
+        r#"function App() { return <Slider onChange={setOn} />; }"#,
+        vec![state("on", "setOn", Type::Boolean)],
+    );
+    assert!(message.contains("does not match"), "{message}");
+}

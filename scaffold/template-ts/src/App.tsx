@@ -1,33 +1,58 @@
-import { useState, useStore, useTheme, View, Row, Heading, Paragraph, Input, Switch, Text, Button, t } from "zant";
-import { Dashboard } from "./components/Dashboard";
-import { ProfilePreview } from "./components/ProfilePreview";
-import { profile } from "./stores/profile";
-import { settingsWindow } from "./windows/SettingsWindow";
+import {
+  useState, useTheme, t, View, Row, Text, Button, Switch, Segmented, Slider,
+} from "zant";
 
-// One source of truth for state; children report events through callbacks.
-// Text comes from locales/*.json through t(); TSX compiles to Rust at build time.
 export default function App() {
   const title = "__APP_TITLE__";
-  const user = useStore(profile);
-  const [clicks, setClicks] = useState(0);
   const theme = useTheme();
+  const [size, setSize] = useState(24);
+  const [alignment, setAlignment] = useState(1);
+  const [bold, setBold] = useState(false);
+
+  function reset() {
+    setSize(24);
+    setAlignment(1);
+    setBold(false);
+  }
+
   return (
-    <View background={theme.colorBgLayout} gap={14}
+    <View background={theme.colorBgBase} justify="center" alignItems="center"
       padding={{ top: 24 /* titlebar */, right: 24, bottom: 24, left: 24 }}>
-      <Heading level={2}>{title}</Heading>
-      <Paragraph>{t("app.intro")}</Paragraph>
-      <Row gap={12} alignItems="center">
-        <View grow={1}>
-          <Input key="profile-name" value={user.displayName} placeholder={t("profile.name")}
-            onChange={(name) => profile.update({ displayName: name })} />
+      <View width="100%" maxWidth={460} gap={24}>
+        <View gap={8}>
+          <Text size={24} weight="semibold" maxLines={1}>{title}</Text>
+          <Text color={theme.colorTextSecondary}>{t("app.intro")}</Text>
         </View>
-        <Switch key="profile-accent" label={t("profile.accent")} checked={user.accent}
-          onChange={(on) => profile.update({ accent: on })} />
-      </Row>
-      <ProfilePreview />
-      <Button key="open-settings-window" onClick={() => settingsWindow.activate()}>{t("app.openSettings")}</Button>
-      <Text color={theme.colorTextSecondary}>{t("app.clicks", { count: clicks })}</Text>
-      <Dashboard count={clicks} onIncrement={() => setClicks(clicks + 1)} onReset={() => setClicks(0)} />
+
+        <View background={theme.colorBgContainer} radius={theme.borderRadiusLg}
+          padding={24} gap={24}>
+          <Row height={96} alignItems="center"
+            justify={alignment === 0 ? "start" : alignment === 1 ? "center" : "end"}>
+            <Text size={size} weight={bold ? "bold" : "regular"}>{t("app.sample")}</Text>
+          </Row>
+          <View height={1} background={theme.colorSplit} />
+          <Row justify="spaceBetween" alignItems="center">
+            <Text>{t("app.alignment")}</Text>
+            <Segmented key="alignment" selected={alignment} onChange={setAlignment}
+              options={[{ label: t("app.left") }, { label: t("app.center") }, { label: t("app.right") }]} />
+          </Row>
+          <View gap={8}>
+            <Row justify="spaceBetween">
+              <Text>{t("app.size")}</Text>
+              <Text color={theme.colorTextSecondary}>{size} pt</Text>
+            </Row>
+            <Slider key="size" min={14} max={36} step={1} value={size} onChange={setSize} />
+          </View>
+          <Row justify="spaceBetween" alignItems="center">
+            <Text>{t("app.bold")}</Text>
+            <Switch key="bold" checked={bold} onChange={setBold} />
+          </Row>
+        </View>
+
+        <Row justify="end">
+          <Button variant="primary" onClick={reset}>{t("app.reset")}</Button>
+        </Row>
+      </View>
     </View>
   );
 }

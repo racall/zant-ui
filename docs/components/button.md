@@ -20,7 +20,7 @@ export default function App() {
 | `danger` | false；危险按钮（antd）：primary 为红色填充，default 为红色边框和文字，text / link 为红色文字；悬停 / 按下用 `colorErrorHover` / `colorErrorActive`，禁用时与普通禁用相同 |
 | `block` | false；宽度撑满父容器（antd `block`，即 `width: 100%`）；同时给了 `width` 时以 `width` 为准 |
 | `loading` | false；加载中：标签前显示旋转的加载图标（有 `icon` 时替换它），整体 65% 不透明度，忽略点击与 Enter / Space |
-| `width`、`fontSize`、`textColor` | 可选覆盖；`textAlign` 默认 `"center"`，`labelPadding` 默认 0 |
+| `width`、`fontSize`、`textColor` | 可选覆盖；`textAlign` 默认 `"center"`，`labelPadding` 默认 0（使用变体默认值）。文字按钮按小、中、大在两侧各留 8、10、12 点，显式宽度和纯图标按钮不扩宽 |
 | `icon`、`iconSize` | `"none"`、18；见 [图标](icon.md) |
 | `onClick` | 点击回调；或 `indexAction` + `index`（默认 0，优先于 onClick） |
 | `key` | 节点标识 |

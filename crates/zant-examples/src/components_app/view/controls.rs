@@ -130,6 +130,24 @@ pub(super) fn form(app: &mut ComponentsApp) -> ui::Node {
                     }),
                 ],
             ),
+            row(
+                12.0,
+                vec![
+                    ui::text("Slider", Default::default()),
+                    ui::slider(ui::SliderOptions {
+                        key: Some("slider".into()),
+                        width: Some(240.0),
+                        value: app.level,
+                        step: 5.0,
+                        on_change: Some(ui::number_action(|s: &mut ComponentsApp, value| {
+                            s.level = value as f32;
+                            s.event(format!("slider {value}"));
+                        })),
+                        ..Default::default()
+                    }),
+                    ui::text(format!("{}", app.level), Default::default()),
+                ],
+            ),
             ui::radio_group(RadioGroupOptions {
                 key: Some("radio".into()),
                 direction: flex::Direction::Row,

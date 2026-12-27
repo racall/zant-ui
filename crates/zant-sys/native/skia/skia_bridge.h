@@ -96,6 +96,17 @@ const char *zant_renderer_backend_name(ZantRenderer *renderer);
 bool zant_renderer_write_png(ZantRenderer *renderer, const char *path);
 void zant_renderer_capture_next_png(ZantRenderer *renderer, const char *path);
 
+/* Glass reads only the current backdrop. False means draw the solid fallback.
+   lift <= .001 is a no-op. Frost is an optional logical sampling radius. */
+typedef struct ZantGlassStats {
+    bool ready;
+    uint32_t allocations;
+    uint32_t passes;
+} ZantGlassStats;
+ZantGlassStats zant_canvas_glass_stats(const ZantCanvas *canvas);
+bool zant_canvas_glass(ZantCanvas *canvas, ZantRect bounds, float radius, float lift,
+                       bool lip, float frost, uint32_t solid);
+
 void zant_canvas_save(ZantCanvas *canvas);
 void zant_canvas_restore(ZantCanvas *canvas);
 void zant_canvas_translate(ZantCanvas *canvas, float x, float y);

@@ -43,6 +43,10 @@ impl Runtime {
                     false
                 }
             }
+            NodeKind::Slider => match &mut self.tree.get_mut(id).data {
+                NodeData::Slider(data) => data.animate(now),
+                _ => false,
+            },
             NodeKind::Toggle => {
                 if let NodeData::Toggle(data) = &mut self.tree.get_mut(id).data {
                     toggle::animate(data, now, theme)
@@ -61,9 +65,20 @@ impl Runtime {
         };
         // presence (enter / exit) and FLIP layout transitions
         let node = self.tree.get_mut(id);
+        let mut panel_scale = None;
         if let Some(anim) = node.anim.as_mut() {
             let kind = node.motion.presence;
-            if anim.presence.done(now) {
+            if let NodeData::Container(data) = &mut node.data
+                && let Some(modal) = &mut data.modal
+            {
+                active |= modal.tick(f64::from(!node.exiting), now);
+                // The overlay owns the exit lifetime. Scale only its centered
+                // content, keeping the dismiss layer at full window size.
+                if let Some(&center) = node.children.get(1) {
+                    panel_scale = Some((center, 0.94 + 0.06 * modal.spring.value() as f32));
+                }
+                anim.fx.opacity = modal.spring.value().clamp(0.0, 1.0) as f32;
+            } else if anim.presence.done(now) {
                 anim.fx = if node.exiting {
                     motion::presence_fx(kind, 0.0)
                 } else {
@@ -86,6 +101,12 @@ impl Runtime {
                 }
             }
         }
+        if let Some((center, scale)) = panel_scale
+            && let Some(anim) = self.tree.ensure_anim(center)
+        {
+            anim.fx.scale_x = scale;
+            anim.fx.scale_y = scale;
+        }
         active
     }
 
@@ -98,15 +119,19 @@ impl Runtime {
             delay_ms: 0,
         };
         let (hover_active, scroll, scroll_done) = {
-            let NodeData::Container(data) = &mut self.tree.get_mut(id).data else {
+            let node = self.tree.get_mut(id);
+            let NodeData::Container(data) = &mut node.data else {
                 return false;
             };
             let mut running = false;
+            if let Some(thumb) = &mut data.segment {
+                running = thumb.tick_selection(f64::from(node.style.anchor.unwrap_or(0)), now);
+            }
             if data.hover_visual.is_some() {
                 data.hover
                     .retarget(if data.hovered { 1.0 } else { 0.0 }, now, mid);
                 data.hover_t = data.hover.value(now);
-                running = !data.hover.done(now);
+                running |= !data.hover.done(now);
             }
             if !data.scroll_animating {
                 (running, None, false)

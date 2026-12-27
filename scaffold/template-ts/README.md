@@ -23,7 +23,7 @@ export default function App() {
 
 | 文件 | 内容 |
 | --- | --- |
-| `src/App.tsx` / `components/` | 默认界面：计数通过 props / 回调传递 |
+| `src/App.tsx` / `components/` | 默认界面实时预览文字样式，components 中另有计数示例 |
 | `src/stores/profile.ts` | 主窗口与设置窗口共享资料 |
 | `src/windows/SettingsWindow.tsx` | `activate()` 打开 / 前置；关闭时隐藏，复用窗口 |
 | `native/system.ts` / `system.rs` | 原生规范 / Rust 实现，TSX 用 `import { info } from "native/system"` |

@@ -10,7 +10,7 @@
 //! ```
 //!
 //! `mode` is `light` / `dark` (fixed) or `system` (default: follow the
-//! system); `light` / `dark` override the tokens of `antLight` / `antDark`
+//! system); `light` / `dark` override the selected Ant or Apple preset
 //! by the names `useTheme()` has. The build turns it into a `zant_theme`
 //! module the generated entry passes to `zant::tsx::app::Config`; a change
 //! hot-reloads.
@@ -25,6 +25,7 @@ use zant_tsx::tags::Kind;
 #[serde(deny_unknown_fields)]
 struct RawTheme {
     mode: Option<String>,
+    preset: Option<String>,
     light: Option<BTreeMap<String, serde_json::Value>>,
     dark: Option<BTreeMap<String, serde_json::Value>>,
     /// A note for people editing the file (ignored).
@@ -35,6 +36,8 @@ struct RawTheme {
 /// `theme.json`, checked: each override is a `Theme` field and its Rust value.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ThemeFile {
+    /// Install the Apple pair before applying per-mode overrides.
+    pub apple: bool,
     /// `Some(true)`: always dark; `Some(false)`: always light.
     pub dark: Option<bool>,
     pub light_tokens: Vec<(String, String)>,
@@ -44,8 +47,22 @@ pub struct ThemeFile {
 /// Parses the text of a `theme.json`; the error says what is wrong.
 pub fn parse(text: &str) -> Result<ThemeFile, String> {
     let raw: RawTheme = serde_json::from_str(text).map_err(|error| error.to_string())?;
+    let (apple, preset_mode) = match raw.preset.as_deref() {
+        None | Some("ant") => (false, None),
+        Some("apple") => (true, None),
+        Some("antLight") => (false, Some(false)),
+        Some("antDark") => (false, Some(true)),
+        Some("appleLight") => (true, Some(false)),
+        Some("appleDark") => (true, Some(true)),
+        Some(other) => {
+            return Err(format!(
+                "unknown preset `{other}` (expected ant, apple, antLight, antDark, appleLight or appleDark)"
+            ));
+        }
+    };
     let dark = match raw.mode.as_deref() {
-        None | Some("system") => None,
+        None => preset_mode,
+        Some("system") => None,
         Some("dark") => Some(true),
         Some("light") => Some(false),
         Some(other) => {
@@ -55,6 +72,7 @@ pub fn parse(text: &str) -> Result<ThemeFile, String> {
         }
     };
     Ok(ThemeFile {
+        apple,
         dark,
         light_tokens: tokens(raw.light.as_ref())?,
         dark_tokens: tokens(raw.dark.as_ref())?,
@@ -137,10 +155,13 @@ fn float(value: f32) -> String {
 pub fn source(theme: &ThemeFile) -> String {
     let mut out = String::new();
     let mut slot = |name: &str, tokens: &[(String, String)]| {
-        if tokens.is_empty() {
+        if !theme.apple && tokens.is_empty() {
             return "None".to_owned();
         }
         out.push_str(&format!("fn {name}(theme: &mut zant::theme::Theme) {{\n"));
+        if theme.apple {
+            out.push_str(&format!("    *theme = zant::theme::apple_{name}();\n"));
+        }
         for (field, value) in tokens {
             out.push_str(&format!("    theme.{field} = {value};\n"));
         }
@@ -201,6 +222,42 @@ mod tests {
         assert!(source.contains(
             "AppTheme { mode: Some(zant::tsx::app::ThemeMode::Dark), light: None, dark: Some(dark) }"
         ));
+    }
+
+    #[test]
+    fn presets_apply_before_overrides_for_both_modes() {
+        let apple = parse(r#"{ "preset": "apple", "dark": { "borderRadius": 8 } }"#).unwrap();
+        assert_eq!(apple.dark, None);
+        let code = source(&apple);
+        assert!(code.contains("*theme = zant::theme::apple_light();"));
+        assert!(
+            code.contains("*theme = zant::theme::apple_dark();\n    theme.border_radius = 8.0;")
+        );
+        for (name, dark) in [("appleLight", false), ("appleDark", true)] {
+            let preset = parse(&format!(r#"{{"preset":"{name}"}}"#)).unwrap();
+            assert!(preset.apple);
+            assert_eq!(preset.dark, Some(dark));
+            assert!(source(&preset).contains("light: Some(light), dark: Some(dark)"));
+        }
+        assert_eq!(
+            parse(r#"{"preset":"appleDark","mode":"system"}"#)
+                .unwrap()
+                .dark,
+            None
+        );
+        assert_eq!(
+            parse(r#"{"preset":"antLight"}"#).unwrap(),
+            parse(r#"{"mode":"light"}"#).unwrap()
+        );
+        assert_eq!(
+            parse(r#"{"preset":"antDark"}"#).unwrap(),
+            parse(r#"{"mode":"dark"}"#).unwrap()
+        );
+        assert!(
+            parse(r#"{"preset":"appleDim"}"#)
+                .unwrap_err()
+                .contains("appleDim")
+        );
     }
 
     #[test]

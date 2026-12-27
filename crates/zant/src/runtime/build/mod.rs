@@ -82,6 +82,11 @@ impl Runtime {
         // `ui::key_bounds` answers from this window's snapshot while it builds
         // (with several windows the hook has to follow the window being
         // built).
+        // A scroll translates the retained subtree without a layout pass.
+        // Refresh once when a build can consume the new anchor positions.
+        if self.tree.scrolled_since_layout {
+            self.refresh_key_bounds();
+        }
         let bounds = Rc::clone(&self.key_bounds);
         crate::ui::set_key_bounds_hook(Some(Rc::new(move |key: &str| {
             bounds.borrow().get(key).copied()
