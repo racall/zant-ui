@@ -3,7 +3,7 @@ name: apple-design-and-animation
 description: Guide AI coding agents (Claude Code, Codex, Cursor) to recreate authentic Apple-quality UI design, fluid spring animations, optical Liquid Glass, and micro-interactions across cross-platform Web, React, Tauri/Electron desktop apps (macOS and Windows), and mobile apps. Use whenever building, refactoring, or auditing web interfaces, desktop software, or UI animations that should look and feel like Apple.
 ---
 
-# Apple Design and Animation (Cross-Platform v6)
+# Apple Design and Animation (Cross-Platform v6.4)
 
 Executable, zero-ambiguity UI craft and motion kit distilled from Apple HIG (through macOS 26 / iOS 26 Liquid Glass) and WWDC motion sessions (`WWDC18-803`, `WWDC23-10158`, `WWDC24-10145`, `WWDC25-323`, `WWDC25-356`). Built so **any AI agent selects and assembles verified assets instead of re-deriving physics or optics from memory**.
 
@@ -36,6 +36,7 @@ Before writing any component, **import or inline `assets/apple-tokens.css`** (an
   - **TRANSIENT INTERACTIVE (`Morphing Lens` — Tab Bar, Segmented, Switch, Slider)**: restrained at rest, but **MUST lift into a crystal-clear (`blur: 0`, `17%` rim) draggable Liquid Glass lens during press/drag/toggle** using `attachMorphingLens(el, { preset })` + `bindLiquidSlider` / `bindLiquidSegmented` / `bindLiquidTabBar` / `bindLiquidSwitch`. **DOM rules**: mount lens as a **sibling on top (`pointer-events: none`)** (never nested inside a `backdrop-filter` ancestor), set **`overflow: visible`** on parent controls so the lifted lens swells `+4–5px` past the bar, and overlay a custom `.apple-slider-thumb` over an `opacity: 0` native `<input type="range">`.
   - **FALSE (static forms, settings rows, dialogs, content cards, large Sidebars / `⌘K`)**: zero SVG refraction — use diagonal Fresnel specular rim (`130deg`, middle `30–65%` faded to `0`), concentric radii (`--r-inner: max(0px, calc(var(--r-outer) - var(--padding)))`), and spring physics.
 - **Composition & Cross-OS Polish**:
+  - **macOS 26/27 Capsule Geometry & 6-State Discipline**: Use full `Capsule` (`9999px`) on Buttons, Segmented, and floating Tab pills, plus **horizontal wide-pill thumbs (`~1.4:1`, never hard-stroked circles)** on Switch & Slider; follow concentric container radii (`14px` Menu, `19–24px` Sheet/Modal, `36px` large glass panels). Keep Dark glass darkened & chroma-rich (zero grey fog) with a directional `0.75–1px` top-left/bottom-right diagonal Rim; enforce **6 states** (`Rest` zero offscreen lens, `Hover` light wash/rim only, `Pressed` `0.96–0.98` micro-scale, `Dragging` transient `Morphing Lens`, `Focused` `3px :focus-visible` contour ring, `Disabled` `55%` opacity with zero refraction/specular).
   - Enforce **8pt spacing scale** (`8 / 12–16 / 24–32px`), **`<= 3` font sizes per screen**, **Single Focal Hierarchy** (max **1** solid Accent CTA per view), `tabular-nums` on animated metrics, unified icon visual weight (`1.8–2px` stroke beside filled glyphs), and `max-height: min(400px, 60vh)` + solid `#007AFF`/`#0A84FF` white-text active row on `⌘K` Command Palettes.
   - **OS Shell vs Apple Interior**: Obey host OS for macOS vs Windows 11 window chrome, shortcuts (`⌘` vs `Ctrl` detected dynamically), desktop dialog button order, ClearType vs `antialiased`, and inactive window dimming. Never clone live production DOM trees to fake Safari SVG refraction.
 

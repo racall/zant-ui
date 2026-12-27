@@ -78,7 +78,8 @@ Declare these `:root` tokens first. Never invent raw `#000`/`#333` or `bg-gray-9
   - **Popover / Command Palette**: outer `12–14px`, padding `6px` → inner menu items **`6–8px`**.
   - **Sidebar selected row**: **`6–8px`** (aligned inside sidebar padding).
   - **Content card**: outer `14–16px`, padding `6–8px` → nested sub-element **`8px`**.
-  - **Touch / floating toolbar controls**: `Capsule` (`border-radius: 9999px`).
+  - **macOS 26/27 Capsule Control Geometry**: `Button` (`~24–32px` height), `Segmented` active pill, and floating `Tabs` pill bars (`~34px` height) use full **`Capsule` (`border-radius: 9999px`)**; `Switch` (`~54×24px` track) and `Slider` thumbs use **horizontal wide-pill capsules (`~1.35:1–1.45:1`)** rather than hard-stroked `1:1` circles.
+  - **Floating Glass Container Radius Ladder**: Open `Dropdown / Menu` **`14px`** (with concentric full-capsule Accent selected row), `Modal / Sheet` **`19–24px`**, large glass panels **`36px`**.
 
 ---
 
@@ -99,7 +100,7 @@ Declare these `:root` tokens first. Never invent raw `#000`/`#333` or `bg-gray-9
 
 - **Asymmetric glyphs inside circles/squares** (play `▶`, send arrow): offset **+5%–8%** along visual mass (`transform: translateX(0.06em)`).
 - **Dynamic Toggle Reset**: When an asymmetric icon toggles to a symmetric icon (e.g., `▶` → `⏸`), **reset the offset back to `transform: none`** so the symmetric icon does not lean right.
-- **Icon + text pairing**: align vertically to **Cap Height** center (Web often needs `translateY(-0.5px ~ -1px)`); match icon stroke weight to adjacent font weight.
+- **Icon + text pairing**: align vertically to **Cap Height** center (Web often needs `translateY(-0.5px ~ -1px)`); inside compact `24–34px` capsules on Windows ClearType, apply `<= 0.5px` baseline optical nudge for CJK/mixed labels; match icon stroke weight to adjacent font weight.
 - **Unified Icon Visual Weight**: Never mix heavy solid icons on one side of a toolbar with thin `1px` outline icons on the other; match stroke weight (`1.8–2px` for outline icons beside filled glyphs).
 - **Direct Manipulation Over SaaS Drag Handles**: Never place 6-dot `⋮⋮` drag handles inside floating Apple pills/toolbars (make blank pill area directly draggable; reserve a single horizontal Grabber bar strictly for non-modal Sheets).
 - **Anti-Jitter Numbers**: apply `font-variant-numeric: tabular-nums` (SwiftUI `.monospacedDigit()`) to all animated counters, timers, and metrics.

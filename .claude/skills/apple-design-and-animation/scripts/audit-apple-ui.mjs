@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Automated Apple UI & Motion Audit Gate (v6.2)
+ * Automated Apple UI & Motion Audit Gate (v6.4)
  * Usage: node scripts/audit-apple-ui.mjs <file1> [file2 ...]
  * Exits non-zero if any hard veto is found.
  */
@@ -25,6 +25,8 @@ const VETO_RULES = [
   { id: "BAN_DESTROY_ON_RELEASE", re: /(?:pointerup|onRest|onEnd|onSettle)[\s\S]{0,160}\.destroy\s*\(/g, msg: "Never call lens.destroy() on pointerup/onRest (forces sync PNG rebuild on next press); use setActive(false) and destroy() only on unmount" },
   { id: "BAN_GLOBAL_TRANSFORM_NONE", re: /prefers-reduced-motion[\s\S]{0,240}transform\s*:\s*none\s*!important/gi, msg: "Forbid global transform:none !important in prefers-reduced-motion" },
   { id: "BAN_NATIVE_RANGE_THUMB_GLASS", re: /::-(?:webkit-slider|moz-range)-thumb\s*\{[^}]*backdrop-filter/gi, msg: "Native range thumb cannot host SVG Liquid Glass refraction; overlay a real DOM .apple-slider-thumb over opacity:0 <input type='range'>" },
+  { id: "BAN_CLICK_FOCUS_RING", re: /:focus(?!-visible|-within)[^{]*\{[^}]*(?:outline\s*:\s*(?!none|0\b)|box-shadow\s*:[^;]*var\(--accent\))/gi, msg: "Use :focus-visible (never bare :focus) for 3px keyboard focus rings so mouse clicks never flash focus rings" },
+  { id: "BAN_DISABLED_GLASS_REFRACTION", re: /(?::disabled|\[aria-disabled=["']true["']\])[^{]*\{[^}]*(?:backdrop-filter\s*:\s*(?!none)|url\(#)/gi, msg: "Disabled controls (~55% opacity) must disable backdrop-filter refraction and specular highlights" },
 ];
 
 let totalErrors = 0;
