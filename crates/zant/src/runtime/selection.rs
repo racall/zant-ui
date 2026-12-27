@@ -25,6 +25,7 @@ impl Runtime {
             self.tree.mark_paint_dirty();
         }
         self.sel_marked.clear();
+        self.sel_unit = [Point { node: 0, byte: 0 }; 2];
         self.sel_root = None;
         self.sel_anchor = None;
         self.sel_focus = None;

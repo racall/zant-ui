@@ -17,6 +17,8 @@
 use super::{Runtime, SelMode, action_cx};
 
 mod area;
+mod cleanup;
+pub(crate) use cleanup::Cleanup;
 mod click;
 mod controls;
 mod hover;

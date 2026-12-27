@@ -57,42 +57,9 @@ impl Runtime {
     /// keeps a `NodeId` across frames must be cleared here too, because ids are
     /// recycled.
     pub(crate) fn forget_node(&mut self, id: NodeId) {
-        if self.hovered == Some(id) {
-            self.hovered = None;
-        }
-        if self.pressed_button == Some(id) {
-            self.pressed_button = None;
-        }
-        if self.pressed_toggle == Some(id) {
-            self.pressed_toggle = None;
-        }
-        if self.drag_input == Some(id) {
-            self.drag_input = None;
-        }
-        if self.pressed_link == Some(id) {
-            self.pressed_link = None;
-        }
-        if self.pointer_capture == Some(id) {
-            self.cancel_control_drag(id);
-            self.pointer_capture = None;
-        }
-        if self.pointer_hover_area == Some(id) {
-            self.pointer_hover_area = None;
-        }
-        if self.hover_box == Some(id) {
-            self.hover_box = None;
-        }
-        if self.sel_root == Some(id)
-            || self.sel_anchor.is_some_and(|point| point.node == id)
-            || self.sel_focus.is_some_and(|point| point.node == id)
-        {
-            self.clear_text_selection();
-        }
+        self.cleanup_pointer(crate::runtime::pointer::Cleanup::Node(id));
         if self.open_select == Some(id) {
             self.open_select = None;
-        }
-        if self.tooltip_target == Some(id) {
-            self.clear_tooltip();
         }
         if self.popup_select == Some(id) {
             self.popup_select = None;

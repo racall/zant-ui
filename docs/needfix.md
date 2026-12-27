@@ -14,7 +14,7 @@
 - [ ] 10 [P2] 模板是否默认开启单实例（只剩产品决定）
 - [ ] 12 [P1] `core` 反向依赖具体组件，分层不闭环
 - [ ] 14 [P2] `Generator` 是 45 字段 God object + 30 多个函数指针
-- [ ] 15 [P1] 一次只报一个诊断，`LAST_DIAG` 旁路
+- [ ] 15 [P1] 扩展同一函数体内的多错误诊断
 - [ ] 16 [P1] 类型/属性检查与代码生成耦合
 - [ ] 18 [P1] TSX 模板构建截图与打包资源检查没有进 CI
 - [ ] 19 [P1] 没有应用菜单 API，macOS 菜单只支持中/英
@@ -22,7 +22,7 @@
 - [ ] 21 [P1] 缺少通用覆盖层/弹层管理
 - [ ] 22 [P1] 组件覆盖面对通用桌面应用偏窄
 - [ ] 24 [P1] 主题 token 不完整，也不能从 TSX 定制
-- [ ] 25 [P1] `PdfPreview` 在 build 路径同步打开并渲染 PDF
+- [ ] 25 [P1] `PdfPreview` 工具栏图标
 - [ ] 26 [P1] 缺少可访问性支持
 - [ ] 29 [P2] 布局缺少 z-index、横向滚动、Grid
 - [ ] 30 [P2] 没有自定义字体、SVG、通用图片加载器
@@ -65,7 +65,7 @@
 
 - [paint.rs](../crates/zant/src/core/tree/paint.rs#L176-L188) 直接调 `components::button::paint` / `input` / `toggle` / `image` / `select`；
 - [intrinsic.rs](../crates/zant/src/core/layout/intrinsic.rs#L82-L90) 直接调 `components::input::measure_*`；
-- `core` 里共 22 处 `crate::components` 引用，除上面两个文件外还有 `core/layout/container.rs`、`core/tree/input_ops.rs`、`core/tree/alloc.rs`；
+- `core` 中有 5 个文件引用 `crate::components`，另三个是 `core/layout/container.rs`、`core/tree/input_ops.rs`、`core/tree/alloc/mod.rs`。CI 上限为 6 个文件。
 - `ui` 重导出 `components`，[view.rs](../crates/zant/src/components/view.rs#L19) 又 import `ui::builders`。
 
 **现状**
@@ -118,29 +118,9 @@ emitter 并非完全不能单测：[codegen_jsx.rs](../crates/zant-tsx/tests/cod
 - `jsx`、`components`、`events` 的测试只需要构造各自用到的那部分上下文，不再手工装 hook；
 - 行为不变（golden 全通过）。
 
-### 15. 一次只报一个诊断，`LAST_DIAG` 旁路
+### 15. 扩展同一函数体内的多错误诊断
 
-**位置**
-
-- `Error::Tsx` 无负载、`fail()` 只保留第一条： [codegen/mod.rs](../crates/zant-tsx/src/codegen/mod.rs)（`enum Error` / `fn fail`）；
-- `LAST_DIAG`： [generate.rs](../crates/zant-tsx/src/codegen/generate.rs)（`thread_local! LAST_DIAG`），由 `compile.rs` 取回。
-
-**现状**
-
-生成代码解析失败已改为“编译器内部错误”诊断（`check_and_format`，可用 `ZANT_TSX_DUMP` 保存生成代码），不再 panic。
-仍然每次只报第一个错误；诊断经 thread_local 传回。
-
-**修复**
-
-- `Error::Tsx(Diag)`，删除 `LAST_DIAG`，让 `Result` 自带信息；
-- 多诊断分层做：codegen 用 `?` 在第一个错误处返回，所以在“每个文件 / 每个顶层函数、组件”的边界上捕获、记录后继续；
-  同一函数体内的多条错误靠第 16 条的独立检查 pass；
-- 跨边界继续时避免连锁误报（前一个组件失败后，引用它的地方不要再报“未知组件”）。
-
-**验收**
-
-- 两个组件（或两个文件）里各有一个独立错误时能一次报出；
-- 现有诊断测试仍通过（它们断言第一条诊断）。
+`compile_detailed` 和项目编译现在直接返回结构化诊断，能同时报告不同组件的独立错误。旧版生成器的 `last_diag()` / `last_diags()` 仅为兼容调用方保留。同一函数体内仍在首个错误处返回，后续结合第 16 条的独立检查处理，避免连锁误报。
 
 ### 16. 类型/属性检查与代码生成耦合
 
@@ -171,8 +151,8 @@ emitter 并非完全不能单测：[codegen_jsx.rs](../crates/zant-tsx/tests/cod
 
 **现状**
 
-CI（[rust.yml](../.github/workflows/rust.yml)）已跑 bindings 同步、fmt、clippy、`cargo test --workspace`、生成表格检查、
-`node-parity.sh`（macOS）与“`zant` 不开可选 feature”的 `cargo check`。还没有：
+CI（[rust.yml](../.github/workflows/rust.yml)）已跑 bindings 同步、fmt、clippy、`./scripts/cargo.sh test --locked --workspace`、生成表格检查、
+`node-parity.sh`（macOS）、两端模板创建与编译（`build-template-check.sh --compile-only`）和可选 feature 检查。还没有：
 [build-template-check.sh](../scripts/tsx/build-template-check.sh)（TSX 模板项目构建并出截图）、
 [examples-check.sh](../scripts/tsx/examples-check.sh)、打包资源（图标、`locales/`、Windows `pdfium.dll`）的自动检查，
 `distribute/` 下不需要签名身份的步骤也没有测试。
@@ -295,7 +275,6 @@ TSX 只有 39 个组件/原语（见 [zant.d.ts](../crates/zant-tsx/zant.d.ts)�
 - 预设只有 `ant_light` / `ant_dark`。Rust 侧可以覆盖：`Theme` 的字段全部公开，`RunOptions::theme` 与 `App::theme()`（[app.rs](../crates/zant/src/ui/app.rs#L89-L93)）
   接受任意 `Theme`。缺的是从 seed 派生整套色板的算法（改 primary 后 hover / active / 浅底色不会跟着算）和 TSX 侧的写入口（`useTheme()` 只读）；
 - Modal/Menu/Message/Segmented/Select 重复阴影字面量；
-- `PdfPreview` 的失败占位用了固定的浅色底（`0xfff5f5f5`）和固定文字色： [pdf_preview.rs](../crates/zant/src/ui/builders/pdf_preview.rs#L53-L70)；
   外层背景来自 options（默认无）、工具栏按钮走主题，并不是整体忽略主题。
 
 **修复**
@@ -304,7 +283,6 @@ TSX 只有 39 个组件/原语（见 [zant.d.ts](../crates/zant-tsx/zant.d.ts)�
 - `ThemeSeed { color_primary, radius, font_size }` + 按 antd 的色板算法派生完整 `Theme`（浅 / 深各一套），再提供 `Theme::merge(base, overrides)` 做逐项覆盖；
 - TSX 侧：主题是整个应用一份（`useTheme()` 只读），TSX 也没有 context 机制，不必引入 `ThemeProvider` 组件。
   在 `app.config.json` 里声明 seed，或提供 `app.setTheme(seed)` 这样的命令式入口；
-- `PdfPreview` 的占位改用当前主题的 token。
 
 **验收**
 
@@ -312,28 +290,9 @@ TSX 只有 39 个组件/原语（见 [zant.d.ts](../crates/zant-tsx/zant.d.ts)�
 - 深色模式下 PDF 预览的占位不再是亮块（PDF 页面本身是白纸，不算）；
 - 阴影/字号来自 token，而不是散落常量。
 
-### 25. `PdfPreview` 在 build 路径同步打开并渲染 PDF
+### 25. `PdfPreview` 工具栏图标
 
-**位置**
-
-- [pdf_preview.rs](../crates/zant/src/ui/builders/pdf_preview.rs#L28-L42)：节点构造时同步调 `pdf::page_count` 和 `pdf::render_page`；
-- 原生层有一份 PNG 文件缓存（macOS： [pdf.mm](../crates/zant-sys/native/platform/macos/pdf.mm#L18-L22)，按路径 / 页码 / 尺寸命名的临时文件，存在即返回；
-  Windows： [pdf_win_preview.cpp](../crates/zant-sys/native/platform/windows/pdf_win_preview.cpp#L237-L246)），命中时不重新栅格化；
-  但每次重建仍要同步打开文档、查页数，未命中时栅格化也阻塞在构造路径上，没有后台 worker；
-- macOS 的缓存 key 不含文件修改时间（Windows 的含）：同一路径的文件内容变了，macOS 上仍然拿到旧图；
-- 失败占位已有（“Can't preview this PDF”），但文案、占位颜色、`‹` / `›` 字形是硬编码（主题与文案部分见第 23、24 条）。
-
-**修复**
-
-- 首选：给 `PdfViewer` 加一个单页 / 缩略图模式，再废弃 `PdfPreview`（`PdfViewer` 已有 runtime slot、后台 worker、页面缓存和主题），避免维护两条 PDF 渲染路径；
-- 若保留：改成 runtime slot + 后台渲染 + `post_wake`，增加 loading 状态，macOS 的缓存 key 加入文件修改时间；
-- 按钮/翻页 glyph 用 `Icon`，不要用字符。
-
-**验收**
-
-- 重建窗口不在 UI 线程上打开或栅格化 PDF（`ZANT_FRAME_STATS=1` 下首帧与翻页不出现 `[slow-frame]`）；
-- 文件被覆盖后预览更新；
-- 深/浅色与窗口尺寸变化正确，无文档时显示有主题的占位。
+[单页预览](components/pdf.md) 已改用实例缓存和后台渲染，加载和失败占位跟随主题。工具栏的翻页按钮仍使用字符，后续应改用 `Icon` 并检查不同主题和窗口尺寸。
 
 ### 26. 缺少可访问性支持
 
@@ -657,7 +616,7 @@ libmalloc 会缓存刚释放的大块（large cache），这些页仍计入 `phy
 
 1. **诊断与检查**：15 → 16（先能一次报多个错误，再拆 check pass），之后 14。
 2. **弹层与布局**：21 与 29 的 z-index 一起设计（同一套层叠、命中顺序），随后 29 的横向滚动 / Grid。
-3. **框架 API**：19 菜单（复用内置文案 catalog）、24 主题 seed、25 PdfPreview 并入 PdfViewer。
+3. **框架 API**：19 菜单（复用内置文案 catalog）、24 主题 seed、25 PdfPreview 工具栏图标。
 4. **组件**：22、39（富 Select 依赖 21，Tabs 溢出依赖 29），26 可访问性分阶段。
 5. **其余**：12（第三方控件需求出现时再做开放节点）、18、30、32、40、10。
 6. **v0.2.13 升级 vbox 时发现的**：43 → 44（先修诊断位置，再放开类型导入）；41 → 42（先去掉 UI 库的 TLS，
@@ -670,7 +629,7 @@ libmalloc 会缓存刚释放的大块（large cache），这些页仍计入 `phy
 ./scripts/cargo.sh clippy --workspace --all-targets -- -D warnings
 ./scripts/cargo.sh test --workspace
 ./scripts/tsx/node-parity.sh                       # 需要 Node 22.6+
-scripts/win/sync.sh && scripts/win/remote.sh XyUI 'cargo test --workspace'   # Windows 测试机
+scripts/win/sync.sh && scripts/win/remote.sh XyUI 'bash ./scripts/cargo.sh test --locked --workspace'   # Windows 测试机
 ```
 
 > 说明：每条修复都要补测试，并在 macOS 与 Windows 测试机上都通过；提交信息里引用条目编号。

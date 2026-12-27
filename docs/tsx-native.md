@@ -139,7 +139,7 @@ export default function App() {
 热重载库用 `zant::hot_app!()` 引入 `zant_hot.rs`。`crate::native::spec::<名字>` 路径保持稳定。
 `rerun-if-changed` 覆盖 `src/`、`native/`、配置和资源，改规范或实现都会重编。
 原生模块用 `cargo test` 测试（本仓库沙箱中用 `./scripts/cargo.sh test`）。
-工作区的 `rust-toolchain.toml` 固定 Rust 1.94.1；新应用模板使用 stable。
+工作区的 `rust-toolchain.toml` 固定 Rust 1.94.1；新应用沿用相同的工具链版本。
 
 默认 `zant run` 使用宿主持有窗口，修改 `src/` 中的 `.tsx` / `.ts`、`native/` 中的 `.rs` / `.ts`
 或 TSX 导入的资源会原地热刷新。框架通过 `crates/zant-dylib` 在进程内加载一次；应用动态库被替换，

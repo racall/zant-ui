@@ -10,6 +10,8 @@
 //! Only plain C types cross this boundary, so the host and each library may be
 //! separate Rust artifacts with their own copy of the framework.
 
+#![forbid(unsafe_code)]
+
 use std::ffi::c_void;
 
 use crate::platform::{ZantHost, ZantWindow, ZantWindowOptions};

@@ -164,6 +164,7 @@ impl Runtime {
     /// Restores a snapshot after layout as its keyed nodes become available.
     /// Missing keys expire after ten frames; malformed entries are ignored.
     pub fn restore_view_state(&mut self, state: Value) {
+        self.cleanup_pointer(super::pointer::Cleanup::Remount);
         let nodes = state
             .get("nodes")
             .and_then(Value::as_object)

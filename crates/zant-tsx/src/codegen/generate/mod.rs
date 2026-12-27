@@ -104,29 +104,31 @@ impl Default for Options<'_> {
     }
 }
 
-thread_local! {
-    /// The diagnostic of the last failed [`generate`] (the codegen error type
-    /// carries no message; the caller renders this like the parser's `Diag`).
-    static LAST_DIAG: std::cell::RefCell<Option<Diag>> = const { std::cell::RefCell::new(None) };
+mod compat;
+pub use compat::{generate, generate_with, last_diag, last_diags};
+
+/// A failed module always reports at least one location.
+#[derive(Debug)]
+pub struct Diagnostics {
+    pub first: Diag,
+    pub more: Vec<Diag>,
 }
 
-/// The first diagnostic of the last [`generate`] that failed.
-pub fn last_diag() -> Option<Diag> {
-    LAST_DIAG.with(|diag| diag.borrow().clone())
+impl From<Diag> for Diagnostics {
+    fn from(first: Diag) -> Self {
+        Self {
+            first,
+            more: Vec::new(),
+        }
+    }
 }
 
-thread_local! {
-    /// The diagnostics after the first of the last failed [`generate`]: one
-    /// per further component that failed.
-    static MORE_DIAGS: std::cell::RefCell<Vec<Diag>> = const { std::cell::RefCell::new(Vec::new()) };
-}
-
-/// Every diagnostic of the last [`generate`] that failed, in source order of
-/// the components (the first is [`last_diag`]).
-pub fn last_diags() -> Vec<Diag> {
-    let mut all: Vec<Diag> = last_diag().into_iter().collect();
-    MORE_DIAGS.with(|more| all.extend(more.borrow().iter().cloned()));
-    all
+impl IntoIterator for Diagnostics {
+    type Item = Diag;
+    type IntoIter = std::iter::Chain<std::iter::Once<Diag>, std::vec::IntoIter<Diag>>;
+    fn into_iter(self) -> Self::IntoIter {
+        std::iter::once(self.first).chain(self.more)
+    }
 }
 
 /// One generated Rust module.
@@ -206,28 +208,28 @@ pub fn install(g: &mut Generator<'_>) {
     g.extensions.hooks.parameter_type = Some(super::events::parameter_type);
 }
 
-/// Validate the module, register state and handlers, then emit a complete
-/// Rust module.
-pub fn generate(
-    source_name: &str,
-    module: &ast::Module,
-    options: &Options<'_>,
-) -> Result<GeneratedFile> {
-    generate_with(source_name, module, options, None)
-}
-
-/// [`generate`] with one extra hook-installation step, run after [`install`].
-/// Tests replace individual hooks through it; the production entry point
-/// passes `None`.
-pub fn generate_with(
+/// Generate one module with owned diagnostics in source order.
+pub fn generate_detailed(
     source_name: &str,
     module: &ast::Module,
     options: &Options<'_>,
     install_extra: Option<fn(&mut Generator<'_>)>,
-) -> Result<GeneratedFile> {
-    let mut diag: Option<Diag> = None;
-    MORE_DIAGS.with(|slot| slot.borrow_mut().clear());
-    let result = generate_inner(source_name, module, options, install_extra, &mut diag);
-    LAST_DIAG.with(|slot| *slot.borrow_mut() = diag);
-    result
+) -> std::result::Result<GeneratedFile, Diagnostics> {
+    let mut first = None;
+    let mut more = Vec::new();
+    generate_inner(
+        source_name,
+        module,
+        options,
+        install_extra,
+        &mut first,
+        &mut more,
+    )
+    .map_err(|error| Diagnostics {
+        first: first.unwrap_or_else(|| Diag {
+            loc: 0,
+            msg: error.to_string(),
+        }),
+        more,
+    })
 }

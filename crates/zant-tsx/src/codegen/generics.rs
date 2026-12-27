@@ -13,136 +13,6 @@ fn error(loc: Loc, msg: &str) -> Result {
     })
 }
 
-thread_local! {
-    /// Generic declarations of the module being validated (`Box` in `Box<T>`).
-    static GENERIC: std::cell::RefCell<Vec<Vec<u8>>> = const { std::cell::RefCell::new(Vec::new()) };
-}
-
-pub(crate) fn validate(module: &Module) -> Result {
-    let names: Vec<Vec<u8>> = module
-        .types
-        .iter()
-        .filter(|decl| !decl.type_params.is_empty())
-        .map(|decl| decl.name.name.clone())
-        .collect();
-    GENERIC.with(|generic| *generic.borrow_mut() = names);
-    let result = validate_module(module);
-    GENERIC.with(|generic| generic.borrow_mut().clear());
-    result
-}
-
-fn validate_module(module: &Module) -> Result {
-    for top in &module.declared {
-        if !top.func.type_params.is_empty() {
-            return error(top.func.loc, "native functions are not generic");
-        }
-        function(&top.func)?;
-    }
-    for decl in &module.types {
-        type_ref(&decl.ty)?;
-    }
-    for top in &module.functions {
-        // a generic plain function is monomorphized (`generic_functions`);
-        // generic components and custom hooks are not supported yet
-        let plain = super::functions::is_function(&top.func)
-            && !crate::hooks::resolve::is_hook_name(&top.func.name);
-        if plain {
-            body(&top.func)?;
-        } else {
-            function(&top.func)?;
-        }
-    }
-    for c in &module.consts {
-        optional_type(c.ty.as_ref())?;
-        expr(&c.value)?;
-    }
-    Ok(())
-}
-
-pub(crate) fn function(f: &Function) -> Result {
-    if !f.type_params.is_empty() {
-        let what = if crate::hooks::resolve::is_hook_name(&f.name) {
-            "generic custom hooks are not supported yet"
-        } else if f.name.first().is_some_and(u8::is_ascii_uppercase) {
-            "generic components are not supported yet"
-        } else {
-            "generic functions are supported as top-level `function` declarations"
-        };
-        return error(f.loc, what);
-    }
-    body(f)
-}
-
-/// The parameters, return type and body (the type parameters checked by the
-/// caller).
-fn body(f: &Function) -> Result {
-    params(&f.params)?;
-    optional_type(f.ret.as_ref())?;
-    match &f.body {
-        Body::Block(ss) => statements(ss),
-        Body::Expr(e) => expr(e),
-    }
-}
-
-fn params(ps: &[Param]) -> Result {
-    for p in ps {
-        optional_type(p.ty.as_ref())?;
-        optional_expr(p.default.as_deref())?;
-        for e in &p.destructure_defaults {
-            optional_expr(e.as_deref())?;
-        }
-    }
-    Ok(())
-}
-
-fn optional_type(t: Option<&TypeRef>) -> Result {
-    t.map_or(Ok(()), type_ref)
-}
-
-fn type_ref(t: &TypeRef) -> Result {
-    let builtin = matches!(
-        t.name.as_slice(),
-        b"Record" | b"Map" | b"Set" | b"ReadonlyMap" | b"ReadonlySet" | b"Promise"
-    );
-    if !t.args.is_empty()
-        && !builtin
-        && !GENERIC.with(|generic| generic.borrow().contains(&t.name))
-        && let Some(diag) = super::types::generic_error(t)
-    {
-        return Err(diag);
-    }
-    for arg in &t.args {
-        type_ref(arg)?;
-    }
-    match t.detail.as_deref() {
-        Some(TypeDetail::Array(t)) => type_ref(t),
-        Some(TypeDetail::Union(ts) | TypeDetail::Intersection(ts) | TypeDetail::Tuple(ts)) => {
-            for t in ts {
-                type_ref(t)?;
-            }
-            Ok(())
-        }
-        Some(TypeDetail::Object(fs)) => {
-            for f in fs {
-                type_ref(&f.ty)?;
-            }
-            Ok(())
-        }
-        Some(TypeDetail::Func(f)) => {
-            if !f.type_params.is_empty() {
-                return error(t.loc, "generic functions are not supported yet");
-            }
-            params(&f.params)?;
-            type_ref(&f.ret)
-        }
-        _ => Ok(()),
-    }
-}
-
-fn optional_expr(e: Option<&Expr>) -> Result {
-    e.map_or(Ok(()), expr)
-}
-
 pub(crate) fn jsx_type_args(j: &Jsx) -> Result {
     if !j.type_args.is_empty() {
         return error(
@@ -156,140 +26,270 @@ pub(crate) fn jsx_type_args(j: &Jsx) -> Result {
     Ok(())
 }
 
-fn jsx(j: &Jsx) -> Result {
-    jsx_type_args(j)?;
-    for a in &j.attrs {
-        optional_expr(a.value.as_deref())?;
-    }
-    for c in &j.children {
-        match c {
-            Child::Element(j) => jsx(j)?,
-            Child::Expr(e) => optional_expr(e.as_deref())?,
-            Child::Text(_) => {}
-        }
-    }
-    Ok(())
+pub(crate) fn validate(module: &Module) -> Result {
+    let names = module
+        .types
+        .iter()
+        .filter(|decl| !decl.type_params.is_empty())
+        .map(|decl| decl.name.name.as_slice())
+        .collect();
+    Validator { names }.validate_module(module)
 }
 
-fn expr(e: &Expr) -> Result {
-    match &e.data {
-        ExprData::Arrow(f) => function(f),
-        ExprData::Jsx(j) => jsx(j),
-        ExprData::As(a) => {
-            type_ref(&a.ty)?;
-            expr(&a.expr)
-        }
-        ExprData::Call(c) => {
-            expr(&c.callee)?;
-            for t in &c.type_args {
-                type_ref(t)?;
-            }
-            for a in &c.args {
-                expr(a)?;
-            }
-            Ok(())
-        }
-        ExprData::Template(t) => {
-            for e in &t.exprs {
-                expr(e)?;
-            }
-            Ok(())
-        }
-        ExprData::Unary(u) => expr(&u.operand),
-        ExprData::Binary(b) => {
-            expr(&b.lhs)?;
-            expr(&b.rhs)
-        }
-        ExprData::Cond(c) => {
-            expr(&c.cond)?;
-            expr(&c.then)?;
-            expr(&c.else_)
-        }
-        ExprData::Member(m) => expr(&m.object),
-        ExprData::Index(i) => {
-            expr(&i.object)?;
-            expr(&i.index)
-        }
-        ExprData::Object(ps) => {
-            for p in ps {
-                expr(&p.value)?;
-            }
-            Ok(())
-        }
-        ExprData::Array(es) => {
-            for e in es {
-                expr(e)?;
-            }
-            Ok(())
-        }
-        ExprData::Spread(e) | ExprData::NonNull(e) => expr(e),
-        ExprData::Assign(a) => {
-            expr(&a.target)?;
-            expr(&a.value)
-        }
-        ExprData::Update(u) => expr(&u.target),
-        ExprData::Number(_)
-        | ExprData::String(_)
-        | ExprData::Boolean(_)
-        | ExprData::NullLit
-        | ExprData::Ident(_) => Ok(()),
-    }
+struct Validator<'a> {
+    names: Vec<&'a [u8]>,
 }
 
-fn statements(ss: &[Box<Stmt>]) -> Result {
-    for s in ss {
-        stmt(s)?;
+impl Validator<'_> {
+    fn validate_module(&self, module: &Module) -> Result {
+        for top in &module.declared {
+            if !top.func.type_params.is_empty() {
+                return error(top.func.loc, "native functions are not generic");
+            }
+            self.function(&top.func)?;
+        }
+        for decl in &module.types {
+            self.type_ref(&decl.ty)?;
+        }
+        for top in &module.functions {
+            // a generic plain function is monomorphized (`generic_functions`);
+            // generic components and custom hooks are not supported yet
+            let plain = super::functions::is_function(&top.func)
+                && !crate::hooks::resolve::is_hook_name(&top.func.name);
+            if plain {
+                self.body(&top.func)?;
+            } else {
+                self.function(&top.func)?;
+            }
+        }
+        for c in &module.consts {
+            self.optional_type(c.ty.as_ref())?;
+            self.expr(&c.value)?;
+        }
+        Ok(())
     }
-    Ok(())
-}
 
-fn stmt(s: &Stmt) -> Result {
-    match &s.data {
-        StmtData::Func(f) => function(f),
-        StmtData::Decl(d) => {
-            optional_type(d.ty.as_ref())?;
-            optional_expr(d.init.as_deref())
+    fn function(&self, f: &Function) -> Result {
+        if !f.type_params.is_empty() {
+            let what = if crate::hooks::resolve::is_hook_name(&f.name) {
+                "generic custom hooks are not supported yet"
+            } else if f.name.first().is_some_and(u8::is_ascii_uppercase) {
+                "generic components are not supported yet"
+            } else {
+                "generic functions are supported as top-level `function` declarations"
+            };
+            return error(f.loc, what);
         }
-        StmtData::Ret(e) => optional_expr(e.as_deref()),
-        StmtData::Expr(e) => expr(e),
-        StmtData::Block(ss) => statements(ss),
-        StmtData::Throw(e) => expr(e),
-        StmtData::Try(t) => {
-            statements(&t.body)?;
-            if let Some(c) = &t.catch {
-                statements(&c.body)?;
+        self.body(f)
+    }
+
+    /// The parameters, return type and body (the type parameters checked by the
+    /// caller).
+    fn body(&self, f: &Function) -> Result {
+        self.params(&f.params)?;
+        self.optional_type(f.ret.as_ref())?;
+        match &f.body {
+            Body::Block(ss) => self.statements(ss),
+            Body::Expr(e) => self.expr(e),
+        }
+    }
+
+    fn params(&self, ps: &[Param]) -> Result {
+        for p in ps {
+            self.optional_type(p.ty.as_ref())?;
+            self.optional_expr(p.default.as_deref())?;
+            for e in &p.destructure_defaults {
+                self.optional_expr(e.as_deref())?;
             }
-            t.finally.as_deref().map_or(Ok(()), statements)
         }
-        StmtData::If(i) => {
-            expr(&i.cond)?;
-            stmt(&i.then)?;
-            i.else_.as_deref().map_or(Ok(()), stmt)
+        Ok(())
+    }
+
+    fn optional_type(&self, t: Option<&TypeRef>) -> Result {
+        t.map_or(Ok(()), |value| self.type_ref(value))
+    }
+
+    fn type_ref(&self, t: &TypeRef) -> Result {
+        let builtin = matches!(
+            t.name.as_slice(),
+            b"Record" | b"Map" | b"Set" | b"ReadonlyMap" | b"ReadonlySet" | b"Promise"
+        );
+        if !t.args.is_empty()
+            && !builtin
+            && !self.names.contains(&t.name.as_slice())
+            && let Some(diag) = super::types::generic_error(t)
+        {
+            return Err(diag);
         }
-        StmtData::For(f) => {
-            if let Some(s) = &f.init {
-                stmt(s)?;
+        for arg in &t.args {
+            self.type_ref(arg)?;
+        }
+        match t.detail.as_deref() {
+            Some(TypeDetail::Array(t)) => self.type_ref(t),
+            Some(TypeDetail::Union(ts) | TypeDetail::Intersection(ts) | TypeDetail::Tuple(ts)) => {
+                for t in ts {
+                    self.type_ref(t)?;
+                }
+                Ok(())
             }
-            optional_expr(f.cond.as_deref())?;
-            optional_expr(f.update.as_deref())?;
-            stmt(&f.body)
-        }
-        StmtData::ForOf(f) => {
-            expr(&f.iterable)?;
-            stmt(&f.body)
-        }
-        StmtData::While(w) => {
-            expr(&w.cond)?;
-            stmt(&w.body)
-        }
-        StmtData::Switch(s) => {
-            expr(&s.value)?;
-            for c in &s.cases {
-                optional_expr(c.value.as_deref())?;
-                statements(&c.body)?;
+            Some(TypeDetail::Object(fs)) => {
+                for f in fs {
+                    self.type_ref(&f.ty)?;
+                }
+                Ok(())
             }
-            Ok(())
+            Some(TypeDetail::Func(f)) => {
+                if !f.type_params.is_empty() {
+                    return error(t.loc, "generic functions are not supported yet");
+                }
+                self.params(&f.params)?;
+                self.type_ref(&f.ret)
+            }
+            _ => Ok(()),
         }
-        StmtData::Break | StmtData::Continue => Ok(()),
+    }
+
+    fn optional_expr(&self, e: Option<&Expr>) -> Result {
+        e.map_or(Ok(()), |value| self.expr(value))
+    }
+
+    fn jsx(&self, j: &Jsx) -> Result {
+        jsx_type_args(j)?;
+        for a in &j.attrs {
+            self.optional_expr(a.value.as_deref())?;
+        }
+        for c in &j.children {
+            match c {
+                Child::Element(j) => self.jsx(j)?,
+                Child::Expr(e) => self.optional_expr(e.as_deref())?,
+                Child::Text(_) => {}
+            }
+        }
+        Ok(())
+    }
+
+    fn expr(&self, e: &Expr) -> Result {
+        match &e.data {
+            ExprData::Arrow(f) => self.function(f),
+            ExprData::Jsx(j) => self.jsx(j),
+            ExprData::As(a) => {
+                self.type_ref(&a.ty)?;
+                self.expr(&a.expr)
+            }
+            ExprData::Call(c) => {
+                self.expr(&c.callee)?;
+                for t in &c.type_args {
+                    self.type_ref(t)?;
+                }
+                for a in &c.args {
+                    self.expr(a)?;
+                }
+                Ok(())
+            }
+            ExprData::Template(t) => {
+                for e in &t.exprs {
+                    self.expr(e)?;
+                }
+                Ok(())
+            }
+            ExprData::Unary(u) => self.expr(&u.operand),
+            ExprData::Binary(b) => {
+                self.expr(&b.lhs)?;
+                self.expr(&b.rhs)
+            }
+            ExprData::Cond(c) => {
+                self.expr(&c.cond)?;
+                self.expr(&c.then)?;
+                self.expr(&c.else_)
+            }
+            ExprData::Member(m) => self.expr(&m.object),
+            ExprData::Index(i) => {
+                self.expr(&i.object)?;
+                self.expr(&i.index)
+            }
+            ExprData::Object(ps) => {
+                for p in ps {
+                    self.expr(&p.value)?;
+                }
+                Ok(())
+            }
+            ExprData::Array(es) => {
+                for e in es {
+                    self.expr(e)?;
+                }
+                Ok(())
+            }
+            ExprData::Spread(e) | ExprData::NonNull(e) => self.expr(e),
+            ExprData::Assign(a) => {
+                self.expr(&a.target)?;
+                self.expr(&a.value)
+            }
+            ExprData::Update(u) => self.expr(&u.target),
+            ExprData::Number(_)
+            | ExprData::String(_)
+            | ExprData::Boolean(_)
+            | ExprData::NullLit
+            | ExprData::Ident(_) => Ok(()),
+        }
+    }
+
+    fn statements(&self, ss: &[Box<Stmt>]) -> Result {
+        for s in ss {
+            self.stmt(s)?;
+        }
+        Ok(())
+    }
+
+    fn stmt(&self, s: &Stmt) -> Result {
+        match &s.data {
+            StmtData::Func(f) => self.function(f),
+            StmtData::Decl(d) => {
+                self.optional_type(d.ty.as_ref())?;
+                self.optional_expr(d.init.as_deref())
+            }
+            StmtData::Ret(e) => self.optional_expr(e.as_deref()),
+            StmtData::Expr(e) => self.expr(e),
+            StmtData::Block(ss) => self.statements(ss),
+            StmtData::Throw(e) => self.expr(e),
+            StmtData::Try(t) => {
+                self.statements(&t.body)?;
+                if let Some(c) = &t.catch {
+                    self.statements(&c.body)?;
+                }
+                t.finally
+                    .as_deref()
+                    .map_or(Ok(()), |value| self.statements(value))
+            }
+            StmtData::If(i) => {
+                self.expr(&i.cond)?;
+                self.stmt(&i.then)?;
+                i.else_.as_deref().map_or(Ok(()), |value| self.stmt(value))
+            }
+            StmtData::For(f) => {
+                if let Some(s) = &f.init {
+                    self.stmt(s)?;
+                }
+                self.optional_expr(f.cond.as_deref())?;
+                self.optional_expr(f.update.as_deref())?;
+                self.stmt(&f.body)
+            }
+            StmtData::ForOf(f) => {
+                self.expr(&f.iterable)?;
+                self.stmt(&f.body)
+            }
+            StmtData::While(w) => {
+                self.expr(&w.cond)?;
+                self.stmt(&w.body)
+            }
+            StmtData::Switch(s) => {
+                self.expr(&s.value)?;
+                for c in &s.cases {
+                    self.optional_expr(c.value.as_deref())?;
+                    self.statements(&c.body)?;
+                }
+                Ok(())
+            }
+            StmtData::Break | StmtData::Continue => Ok(()),
+        }
     }
 }

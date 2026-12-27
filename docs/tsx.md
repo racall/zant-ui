@@ -22,9 +22,12 @@ cd my-app
 zant run                   # 默认原地热刷新
 zant run --watch            # 旧重启模式
 zant run --no-hot           # 运行一次
-# 仓库内单独调用编译器（调试生成的 Rust）：
-cargo run -p zant-tsx --bin zant-tsx -- in.tsx out.rs
-cargo run -p zant-tsx --bin zant-tsx -- --out out --src src
+```
+
+```bash
+# 在框架仓库根目录单独调用编译器（调试生成的 Rust）：
+./scripts/cargo.sh run --locked -p zant-tsx --bin zant-tsx -- in.tsx out.rs
+./scripts/cargo.sh run --locked -p zant-tsx --bin zant-tsx -- --out out --src src
 ```
 
 | 项目文件 | 用途 |
@@ -40,6 +43,8 @@ cargo run -p zant-tsx --bin zant-tsx -- --out out --src src
 - 产物在 `$OUT_DIR`，不必手写生成文件或模块清单；构建器处理图标和 Windows 资源。
 - 框架固定 Rust **1.94.1**；`zant create` 复制框架工具链版本，读不到时回退为 `stable`。
 - 热刷新保留兼容的根状态、组件本地状态和稳定 key 的滚动 / 焦点 / 输入选区；store、Rust 全局状态和外部资源不自动恢复。编译失败显示错误面板，修复后刷新。文件分类、重启规则、资源清理与沙盒限制见[热更新](scaffold.md#热更新)。
+
+Rust 调用方可用 `zant_tsx::compile::compile_detailed` 获取单文件的首条和后续诊断（`first`、`more`），每条包含源码字节偏移和消息。原有 `compile` 仍返回首条诊断，跨文件错误用 `compile_project` 返回的 `ProjectError::all()`。
 
 ### 应用配置与系统菜单
 

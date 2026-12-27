@@ -25,7 +25,7 @@ case "$OUT_ARG" in
 /*) OUT="$OUT_ARG" ;;
 *) OUT="$ROOT/$OUT_ARG" ;;
 esac
-CARGO="${CARGO:-cargo}"
+CARGO="${CARGO:-$ROOT/scripts/cargo.sh}"
 case "$CARGO" in
 */*) CARGO="$(cd "$(dirname "$CARGO")" && pwd)/$(basename "$CARGO")" ;;
 esac

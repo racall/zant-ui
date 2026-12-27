@@ -2,7 +2,7 @@
 //! A FIFO at ZANT_HOT_CONTROL accepts `pointer type x y`, `scroll x y dy`,
 //! `key code modifiers`, `text ...`, `snapshot` and `close` (logical points).
 use std::io::BufRead;
-use zant_sys::platform::{self as ffi, ZantEvent};
+use zant_sys::platform as ffi;
 
 pub enum Action {
     Pointer(i32, f32, f32),
@@ -65,13 +65,10 @@ pub fn dispatch(action: Action) {
         return;
     }
     if matches!(action, Action::Close) {
-        // SAFETY: live host window, on its UI thread (normal close-request path).
-        unsafe { ffi::zant_window_close(window) };
+        super::abi::close(window);
         return;
     }
-    // SAFETY: C event has no invalid zero bit patterns. Text is borrowed only
-    // for the synchronous callback, and never enters the cross-thread queue.
-    let mut event: ZantEvent = unsafe { std::mem::zeroed() };
+    let mut event = super::abi::empty_event();
     match &action {
         Action::Pointer(kind, x, y) => {
             event.type_ = *kind;
@@ -96,8 +93,7 @@ pub fn dispatch(action: Action) {
         }
         _ => return,
     }
-    // SAFETY: forwarding a fully owned debug event to the native callback.
-    unsafe { super::on_event(std::ptr::null_mut(), &event) };
+    super::abi::dispatch(&event);
 }
 
 #[cfg(test)]

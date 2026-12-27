@@ -94,8 +94,8 @@ impl Runtime {
         if needs_tooltip {
             self.tree.set_tooltip(id, element.tooltip.as_deref());
         }
-        if disabled_now && self.pointer_capture == Some(id) && self.cancel_control_drag(id) {
-            self.pointer_capture = None;
+        if disabled_now {
+            self.cleanup_pointer(crate::runtime::pointer::Cleanup::Node(id));
         }
         if disabled_now && self.tree.focused == Some(id) {
             self.tree.set_focus(None);

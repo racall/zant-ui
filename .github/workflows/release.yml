@@ -1,155 +1,128 @@
-# Release archives for the one-line installers (install.sh / install.ps1).
-#
-# Push a tag like v0.1.0: the prebuilt native library, both platform archives
-# and a GitHub release with zant-macos-arm64.tar.gz, zant-windows-x64.zip,
-# their .sha256, version.txt and the install scripts are built and published.
-# Running the workflow by hand (Actions → release → Run workflow) only builds
-# the archives as artifacts.
-#
-# The runners' rustup installs the toolchain pinned in rust-toolchain.toml
-# (channel and components), and the scripts fetch the pinned Skia first.
-#
-# The `prebuilt` job compiles the native layer (C++/ObjC/C bridge,
-# platform and PDF code) once per platform and uploads the static archive with
-# its source-hash metadata. The packaging jobs download it, and every app built
-# from the released zant-ui links it instead of compiling C++/ObjC, so users
-# only need Rust + the system linker. Building with ZANT_NATIVE_PREBUILT also
-# makes the packaging build itself skip the native compile. The archive ends up
-# in zant-ui/third_party/zant-native-prebuilt/ (see
-# crates/zant-sys/prebuilt/README.md); zant-sys/build.rs falls back to
-# compiling from source when the metadata does not match the sources.
 name: release
 
 on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      platform:
+        type: choice
+        description: Build both or resume one platform on the selected tag
+        options: [both, macos, windows]
+        default: both
 
 permissions:
-  contents: write
+  contents: read
+  actions: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
-  prebuilt:
+  prepare:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    outputs:
+      platforms: ${{ steps.plan.outputs.platforms }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: plan
+        env:
+          PLATFORM: ${{ inputs.platform || 'both' }}
+        run: |
+          case "$PLATFORM" in
+            both) echo 'platforms=["macos","windows"]' ;;
+            macos|windows) echo "platforms=[\"$PLATFORM\"]" ;;
+            *) exit 1 ;;
+          esac >> "$GITHUB_OUTPUT"
+      - name: Check same-commit CI and prepare draft
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/release/draft.sh prepare
+
+  package:
+    needs: prepare
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: macos-15
-            platform: macos
-          - os: windows-2022
-            platform: windows
-    runs-on: ${{ matrix.os }}
+        platform: ${{ fromJSON(needs.prepare.outputs.platforms) }}
+    runs-on: ${{ matrix.platform == 'macos' && 'macos-15' || 'windows-2022' }}
+    permissions:
+      contents: write
+      actions: read
+    defaults:
+      run:
+        shell: bash
+    env:
+      VERSION: ${{ github.ref_type == 'tag' && github.ref_name || format('dev-{0}', github.sha) }}
     steps:
       - uses: actions/checkout@v4
       - name: Rust toolchain
         run: rustup show active-toolchain || rustup toolchain install
       - uses: Swatinem/rust-cache@v2
-      - name: Skia (macOS)
+      - name: Skia and native library (macOS)
         if: runner.os == 'macOS'
-        run: ./scripts/fetch_skia.sh
-      - name: Skia, PDFium, fonts (Windows)
+        run: |
+          ./scripts/fetch_skia.sh
+          ./scripts/release/prebuilt.sh target/prebuilt/macos
+      - name: Skia, PDFium, fonts and native library (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
-        run: ./scripts/fetch_skia_windows.ps1
-      - name: Prebuilt native library (macOS)
-        if: runner.os == 'macOS'
-        run: ./scripts/release/prebuilt.sh target/prebuilt/macos
-      - name: Prebuilt native library (Windows)
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: ./scripts/release/prebuilt.ps1 -Out target/prebuilt/windows
-      # End-to-end check that the archive a user's app will link is usable:
-      # zant-sys's tests build and run against the native layer, so this proves
-      # the objects (and, on Windows, the MSVC .lib) link and work. Without it
-      # a broken archive would only be noticed after the release is out.
-      - name: The prebuilt archive links and runs (zant-sys tests)
-        env:
-          ZANT_NATIVE_PREBUILT: ${{ github.workspace }}/target/prebuilt/${{ matrix.platform }}
-        run: cargo test -p zant-sys
+        run: |
+          ./scripts/fetch_skia_windows.ps1
+          ./scripts/release/prebuilt.ps1 -Out target/prebuilt/windows
       - uses: actions/upload-artifact@v4
         with:
           name: zant-native-prebuilt-${{ matrix.platform }}
           path: target/prebuilt/${{ matrix.platform }}
           if-no-files-found: error
-
-  macos:
-    needs: prebuilt
-    runs-on: macos-15
-    steps:
-      - uses: actions/checkout@v4
-      - name: Rust toolchain
-        run: rustup show active-toolchain || rustup toolchain install
-      - uses: Swatinem/rust-cache@v2
-      - name: Skia
-        run: ./scripts/fetch_skia.sh
-      - name: Prebuilt native library
-        uses: actions/download-artifact@v4
-        with:
-          name: zant-native-prebuilt-macos
-          path: target/prebuilt/macos
-      - name: Package
+          overwrite: true
+      - name: Link and run the packaged native library
+        env:
+          ZANT_NATIVE_PREBUILT: ${{ github.workspace }}/target/prebuilt/${{ matrix.platform }}
+        run: ./scripts/cargo.sh test --locked -p zant-sys
+      - name: Package macOS
+        if: runner.os == 'macOS'
         env:
           ZANT_NATIVE_PREBUILT: ${{ github.workspace }}/target/prebuilt/macos
-        run: ./scripts/release/package.sh "${{ github.ref_type == 'tag' && github.ref_name || format('dev-{0}', github.sha) }}" dist
-      - uses: actions/upload-artifact@v4
-        with:
-          name: macos
-          path: dist/
-
-  windows:
-    needs: prebuilt
-    runs-on: windows-2022
-    steps:
-      - uses: actions/checkout@v4
-      - name: Rust toolchain
-        run: rustup show active-toolchain || rustup toolchain install
-      - uses: Swatinem/rust-cache@v2
-      - name: Skia, PDFium, fonts
-        shell: pwsh
-        run: ./scripts/fetch_skia_windows.ps1
-      - name: Prebuilt native library
-        uses: actions/download-artifact@v4
-        with:
-          name: zant-native-prebuilt-windows
-          path: target/prebuilt/windows
-      - name: Package
+        run: ./scripts/release/package.sh "$VERSION" dist
+      - name: Package Windows
+        if: runner.os == 'Windows'
         shell: pwsh
         env:
-          ZANT_NATIVE_PREBUILT: ${{ github.workspace }}\target\prebuilt\windows
-        run: ./scripts/release/package.ps1 -Version "${{ github.ref_type == 'tag' && github.ref_name || format('dev-{0}', github.sha) }}" -Out dist
+          ZANT_NATIVE_PREBUILT: ${{ github.workspace }}/target/prebuilt/windows
+        run: ./scripts/release/package.ps1 -Version $env:VERSION -Out dist
+      - name: Verify platform archive and checksum
+        run: |
+          git diff --exit-code HEAD -- Cargo.lock
+          python3 scripts/release/manifest.py dist "$VERSION" "$GITHUB_SHA" ${{ matrix.platform }}
       - uses: actions/upload-artifact@v4
         with:
-          name: windows
+          name: ${{ matrix.platform }}
           path: dist/
+          if-no-files-found: error
+          overwrite: true
+      # Upload immediately, even if the other matrix leg later fails.
+      - name: Replace only this platform's draft assets
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/release/draft.sh upload ${{ matrix.platform }}
 
   publish:
     if: github.ref_type == 'tag'
-    needs: [macos, windows]
+    needs: package
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
     steps:
       - uses: actions/checkout@v4
-      # only the platform archives; the prebuilt native libraries are inside
-      # them (zant-native-prebuilt-* artifacts stay out of the release)
-      - uses: actions/download-artifact@v4
-        with:
-          name: macos
-          path: dist
-      - uses: actions/download-artifact@v4
-        with:
-          name: windows
-          path: dist
-      - name: Release
+      - name: Download and verify the complete draft, then publish
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          echo "${{ github.ref_name }}" > dist/version.txt
-          cp install.sh install.ps1 dist/
-          gh release create "${{ github.ref_name }}" dist/* \
-            --title "zant ${{ github.ref_name }}" \
-            --notes "安装 / Install:
-
-          macOS (Apple silicon): \`curl -fsSL https://raw.githubusercontent.com/${{ github.repository }}/main/install.sh | bash\`
-
-          Windows (PowerShell): \`irm https://raw.githubusercontent.com/${{ github.repository }}/main/install.ps1 | iex\`
-
-          已安装的用 \`zant update\` 更新 / Update an existing install with \`zant update\`."
+        run: ./scripts/release/draft.sh publish

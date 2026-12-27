@@ -5,12 +5,13 @@
 //! (no WebView).
 #![forbid(unsafe_code)]
 
-use crate::Str;
+mod worker;
 use crate::core::node::{ButtonSize, ImageFit};
 use crate::flex;
 use crate::i18n::builtin;
 use crate::platform::pdf;
 use crate::platform::platform::set_clipboard;
+pub(in crate::ui) use worker::Previews;
 
 use super::super::actions::Action;
 use super::super::element::Node;
@@ -18,33 +19,18 @@ use super::super::options::{BoxOptions, ButtonOptions, ImageOptions, PdfOptions,
 use super::super::styled::inset;
 use super::{button, column, image, row, text};
 
-/// Buffer length for the temp PNG path of a rendered PDF page.
-const PATH_BUF_LEN: usize = 4096;
 /// Buffer length for the extracted text of a page.
 const PAGE_TEXT_BUF_LEN: usize = 64 * 1024;
 
 /// `ui::pdf_preview`: a native single-page PDF preview with an optional toolbar
 /// (PDFKit on macOS, PDFium on Windows).
 pub fn pdf_preview(options: PdfOptions) -> Node {
-    let count = pdf::page_count(&options.src);
-    let page = if count == 0 {
-        0
-    } else {
-        options.page.min(count - 1)
-    };
-    let mut path_buf = [0u8; PATH_BUF_LEN];
-    let rendered = if count > 0 {
-        // 2x for Retina, at least one pixel.
-        let width = (options.width * 2.0).max(1.0) as u32;
-        let height = (options.height * 2.0).max(1.0) as u32;
-        pdf::render_page(&options.src, page, width, height, &mut path_buf).map(Str::copy)
-    } else {
-        None
-    };
-
+    let (count, rendered, loading) = worker::request(&options);
+    let page = options.page.min(count.saturating_sub(1));
+    let theme = crate::ui::current_theme();
     let image_node = match rendered {
-        Some(path) => image(ImageOptions {
-            src: path,
+        Some(handle) => image(ImageOptions {
+            image: Some(handle),
             width: Some(options.width),
             height: Some(options.height),
             fit: ImageFit::Contain,
@@ -54,13 +40,17 @@ pub fn pdf_preview(options: PdfOptions) -> Node {
         None => column(BoxOptions {
             width: Some(options.width),
             height: Some(options.height),
-            background: Some(0xfff5_f5f5),
+            background: Some(theme.color_bg_layout),
             radius: 4.0,
             children: vec![text(
-                builtin::PDF_PREVIEW_UNAVAILABLE.current(),
+                if loading {
+                    builtin::PDF_LOADING.current()
+                } else {
+                    builtin::PDF_PREVIEW_UNAVAILABLE.current()
+                },
                 TextOptions {
                     size: 13.0,
-                    color: Some(0xa600_0000),
+                    color: Some(theme.color_text_secondary),
                     ..Default::default()
                 },
             )],
@@ -109,7 +99,7 @@ pub fn pdf_preview(options: PdfOptions) -> Node {
                 format!("{} / {}", if count == 0 { 0 } else { page + 1 }, count),
                 TextOptions {
                     size: 12.0,
-                    color: Some(0xa600_0000),
+                    color: Some(theme.color_text_secondary),
                     ..Default::default()
                 },
             ),

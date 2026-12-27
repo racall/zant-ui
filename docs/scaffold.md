@@ -27,7 +27,7 @@ Windows 需要 Visual Studio 2022+ / Build Tools 的 C++ 工作负载（链接 S
 
 用源码开发 Zant UI 本身时，在源码目录运行 `scripts/fetch_skia.sh`（Windows
 `scripts/fetch_skia_windows.ps1`，并需要 Visual Studio 的 C++ 工作负载）和
-`cargo build -p zant-cli`，再把 `target/debug/zant` 放到 PATH（沙箱里用 `./scripts/cargo.sh`）。
+`./scripts/cargo.sh build --locked -p zant-cli`，再把 `target/debug/zant` 放到 PATH。
 
 macOS 与 Windows 用法相同。`zant create` 只问两端通用的设置，生成的项目在两端都能直接 `zant run`。平台专属的设置和文件
 由 `zant run` / `build` / `package` 在当前平台按需补充：macOS 上补 `app.config.json` 的

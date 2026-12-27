@@ -142,6 +142,7 @@ fn mapped_images(path: &Path) -> usize {
             // SAFETY: dyld returns a NUL-terminated image path or null.
             let name = unsafe { _dyld_get_image_name(index) };
             !name.is_null()
+                // SAFETY: the non-null dyld image name is NUL-terminated.
                 && unsafe { CStr::from_ptr(name) }.to_bytes() == path.as_os_str().as_bytes()
         })
         .count()

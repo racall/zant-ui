@@ -1,8 +1,8 @@
 # Rust CI: formatting, clippy and the test suite on both platforms.
 #
-#   cargo fmt --all -- --check
-#   cargo clippy --workspace --all-targets -- -D warnings
-#   cargo test --workspace
+#   ./scripts/cargo.sh fmt --all -- --check
+#   ./scripts/cargo.sh clippy --locked --workspace --all-targets -- -D warnings
+#   ./scripts/cargo.sh test --locked --workspace
 name: rust
 
 on:
@@ -21,6 +21,9 @@ jobs:
       matrix:
         os: [macos-15, windows-2022]
     runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
 
@@ -43,45 +46,54 @@ jobs:
       - name: checked-in bindings are up to date
         if: runner.os == 'macOS'
         run: |
-          cargo install bindgen-cli --version 0.73.2 --locked
+          ./scripts/cargo.sh install bindgen-cli --version 0.73.2 --locked
           ./scripts/gen_bindings.sh
           git diff --exit-code crates/zant-sys/src
 
       - name: cargo fmt
-        run: cargo fmt --all -- --check
+        run: ./scripts/cargo.sh fmt --all -- --check
 
       # files stay at about 500 lines; older long files may only shrink
       - name: file sizes
         if: runner.os == 'macOS'
         run: ./scripts/check-file-size.sh
 
+      - name: Architecture (core -> components <= 6 and hot unsafe boundaries)
+        run: ./scripts/check-arch.sh
+
+      - name: Release asset validation tests
+        run: python3 -B scripts/release/test_manifest.py
+
+      - name: Create and compile template (zant create)
+        run: ./scripts/tsx/build-template-check.sh --compile-only
+
       - name: cargo clippy
-        run: cargo clippy --workspace --all-targets -- -D warnings
+        run: ./scripts/cargo.sh clippy --locked --workspace --all-targets -- -D warnings
 
       - name: cargo test
-        run: cargo test --workspace
+        run: ./scripts/cargo.sh test --locked --workspace
 
       # The optional parts of `zant` (Markdown, math, PDF, SQLite, fetch)
       # are Cargo features: the framework must build without them.
       - name: zant without optional features
         run: |
-          cargo check -p zant --no-default-features
-          cargo check -p zant --no-default-features --features markdown
-          cargo check -p zant --no-default-features --features pdf,db
+          ./scripts/cargo.sh check --locked -p zant --no-default-features
+          ./scripts/cargo.sh check --locked -p zant --no-default-features --features markdown
+          ./scripts/cargo.sh check --locked -p zant --no-default-features --features pdf,db
 
       # The generated TSX tag table and zant.d.ts are checked in. They
       # are produced from the `#[derive(TsxProps)]` metadata of the `zant` crate,
       # not from a hand-maintained list, so a new option struct or builder must
       # come with a regenerated table:
-      #   cargo run -p zant-tables --bin zant-tsx-tags -- crates/zant-tsx/src/ui_tags
-      #   cargo run -p zant-tables --bin zant-tsx-dts -- crates/zant-tsx/zant.d.ts
+      #   ./scripts/cargo.sh run --locked -p zant-tables --bin zant-tsx-tags -- crates/zant-tsx/src/ui_tags
+      #   ./scripts/cargo.sh run --locked -p zant-tables --bin zant-tsx-dts -- crates/zant-tsx/zant.d.ts
       # `--check` prints `run ...` when a file is stale; `git diff --exit-code`
       # additionally catches a file that is not tracked.
       - name: generated TSX tables are up to date
         if: runner.os == 'macOS'
         run: |
-          cargo run -p zant-tables --bin zant-tsx-tags -- --check crates/zant-tsx/src/ui_tags
-          cargo run -p zant-tables --bin zant-tsx-dts -- --check crates/zant-tsx/zant.d.ts
+          ./scripts/cargo.sh run --locked -p zant-tables --bin zant-tsx-tags -- --check crates/zant-tsx/src/ui_tags
+          ./scripts/cargo.sh run --locked -p zant-tables --bin zant-tsx-dts -- --check crates/zant-tsx/zant.d.ts
           git diff --exit-code -- crates/zant-tsx/src/ui_tags crates/zant-tsx/zant.d.ts
 
       # TSX compiled to Rust must print what Node prints
@@ -94,3 +106,6 @@ jobs:
       - name: TSX output matches Node
         if: runner.os == 'macOS'
         run: ./scripts/tsx/node-parity.sh
+
+      - name: Workspace lockfile unchanged
+        run: git diff --exit-code HEAD -- Cargo.lock

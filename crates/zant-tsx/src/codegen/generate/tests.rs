@@ -39,3 +39,43 @@ fn a_module_without_components_emits_types_and_constants() {
         file.source
     );
 }
+
+#[test]
+fn owned_diagnostics_are_isolated_across_calls_and_threads() {
+    std::thread::scope(|scope| {
+        for name in ["MissingAlpha", "MissingBeta"] {
+            scope.spawn(move || {
+                let options = Options::default();
+                let module = parse_module(&format!(
+                    "function Child() {{ return <{name}/>; }} export default function App() {{ return <{name}Root/>; }}"
+                ));
+                let errors = generate_detailed("app.tsx", &module, &options, None).unwrap_err();
+                let valid = parse_module("export default function App() { return <Text>ok</Text>; }");
+                generate_detailed("app.tsx", &valid, &options, None).unwrap();
+                assert!(last_diags().is_empty());
+                assert_eq!(errors.more.len(), 1);
+                assert!(errors.first.loc < errors.more[0].loc);
+                assert!(errors.first.msg.contains(name), "{errors:?}");
+                assert!(errors.more[0].msg.contains(&format!("{name}Root")));
+                generate("app.tsx", &module, &options).unwrap_err();
+                assert_eq!(last_diags().len(), 2);
+                generate("app.tsx", &valid, &options).unwrap();
+                assert!(last_diag().is_none());
+            });
+        }
+    });
+}
+
+#[test]
+fn compile_detailed_returns_parse_hook_and_component_errors_directly() {
+    use crate::compile::{compile, compile_detailed};
+    for source in [
+        "export default function App(",
+        "function useCount() { return 1; } export default function App() { return <Text>{useCount()}</Text>; }",
+        "function Child() { return <BadChild/>; } export default function App() { return <BadRoot/>; }",
+    ] {
+        let errors = compile_detailed(source, "app.tsx").unwrap_err();
+        assert_eq!(errors.first, compile(source, "app.tsx").unwrap_err());
+        assert_eq!(errors.more.len(), usize::from(source.contains("BadChild")));
+    }
+}

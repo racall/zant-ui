@@ -40,7 +40,7 @@ impl Runtime {
                     && element.pointer.is_none()
                     && self.pointer_capture == Some(id)
                 {
-                    self.pointer_capture = None;
+                    self.cleanup_pointer(crate::runtime::pointer::Cleanup::Node(id));
                 }
             }
             crate::core::node::NodeKind::Text => {
@@ -346,6 +346,11 @@ impl Runtime {
                     layout_changed = true;
                     paint_changed = true;
                 }
+                if self.pointer_capture == Some(id)
+                    && matches!(&self.tree.get(id).data, NodeData::Toggle(data) if data.kind != element.toggle_kind)
+                {
+                    self.cleanup_pointer(crate::runtime::pointer::Cleanup::Node(id));
+                }
                 let checked_changed;
                 {
                     let node = self.tree.get_mut(id);
@@ -354,10 +359,6 @@ impl Runtime {
                     };
                     let kind_changed = data.kind != element.toggle_kind;
                     if kind_changed {
-                        if self.pointer_capture == Some(id) {
-                            self.pointer_capture = None;
-                            data.pressed = false;
-                        }
                         data.thumb = (element.toggle_kind
                             == crate::core::node::ToggleKind::SwitchControl)
                             .then(|| {

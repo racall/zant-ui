@@ -25,6 +25,7 @@ use crate::hooks::{self, resolve::Unit};
 use crate::parser::Parser;
 
 pub use crate::error::Diag;
+pub use generate::Diagnostics;
 
 mod config;
 mod project;
@@ -159,6 +160,11 @@ pub struct GeneratedProject {
 
 /// Parse, expand custom hooks and generate one file.
 pub fn compile(src: &str, source_name: &str) -> Result<String, Diag> {
+    compile_detailed(src, source_name).map_err(|error| error.first)
+}
+
+/// Single-file compilation with every independent component diagnostic.
+pub fn compile_detailed(src: &str, source_name: &str) -> Result<String, Diagnostics> {
     let module = parse_module(src)?;
     codegen::generics::validate(&module)?;
     let mut units = [Unit {
@@ -174,36 +180,19 @@ pub fn compile(src: &str, source_name: &str) -> Result<String, Diag> {
         added: Vec::new(),
         exported: Vec::new(),
     }];
-    let mut failure: Option<hooks::expand::Failure> = None;
-    if !hooks::expand::expand(&mut units, &mut failure) {
-        let failure = failure.expect("hook expansion failure");
+    if let Err(failure) = hooks::expand::expand_detailed(&mut units) {
         return Err(Diag {
             loc: failure.loc,
             msg: failure.msg,
-        });
+        }
+        .into());
     }
-    let module = std::mem::replace(
-        &mut units[0].module,
-        ast::Module {
-            imports: Vec::new(),
-            functions: Vec::new(),
-            types: Vec::new(),
-            consts: Vec::new(),
-            declared: Vec::new(),
-            enums: Vec::new(),
-        },
-    );
+    let [unit] = units;
     let options = generate::Options {
         source_name,
         ..generate::Options::default()
     };
-    match generate::generate(source_name, &module, &options) {
-        Ok(generated) => Ok(generated.source),
-        Err(_) => Err(generate::last_diag().unwrap_or(Diag {
-            loc: 0,
-            msg: "code generation error".to_owned(),
-        })),
-    }
+    generate::generate_detailed(source_name, &unit.module, &options, None).map(|file| file.source)
 }
 
 /// Compile the files of a project.

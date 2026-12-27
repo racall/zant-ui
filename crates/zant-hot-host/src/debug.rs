@@ -1,6 +1,6 @@
 //! Opt-in reload evidence. No timers or file I/O when debugging is disabled.
 use std::{cell::RefCell, ffi::CString, path::PathBuf, time::Instant};
-use zant_sys::platform::{self as ffi, ZantWindow};
+use zant_sys::platform::ZantWindow;
 
 #[derive(Default)]
 struct Debug {
@@ -27,8 +27,7 @@ pub fn loaded(window: *mut ZantWindow) {
                     debug.generation
                 ));
                 let path = CString::new(path.to_string_lossy().as_bytes())?;
-                // SAFETY: live host window; native API copies the path.
-                unsafe { ffi::zant_window_schedule_snapshot(window, path.as_ptr(), 0) };
+                super::abi::snapshot(window, &path);
                 Ok(())
             });
             if let Err(error) = result {

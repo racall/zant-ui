@@ -23,7 +23,9 @@ param([string]$Out = 'target\prebuilt\windows')
 $ErrorActionPreference = 'Stop'
 
 $Root = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
-$Cargo = if ($env:CARGO) { $env:CARGO } else { 'cargo' }
+function Invoke-ZantCargo {
+    if ($env:CARGO) { & $env:CARGO @args } else { & bash ./scripts/cargo.sh @args }
+}
 $OutDir = if ([IO.Path]::IsPathRooted($Out)) { $Out } else { Join-Path $Root $Out }
 Set-Location $Root
 
@@ -32,7 +34,7 @@ function Die([string]$Text) { Write-Host "prebuilt.ps1: $Text" -ForegroundColor 
 if (!(Test-Path 'third_party/skia-win/skia-binaries/skia.lib')) { Die 'Skia is missing; run scripts/fetch_skia_windows.ps1 first' }
 if (!(Test-Path 'third_party/skia-headers/include/core/SkSurface.h')) { Die 'Skia headers are missing; run scripts/fetch_skia_windows.ps1 first' }
 
-& $Cargo --version | Out-Null
+Invoke-ZantCargo --version | Out-Null
 if ($LASTEXITCODE -ne 0) { Die 'cargo not found; set $env:CARGO' }
 
 # Best effort toolchain description for the metadata (not used for verification).
@@ -55,7 +57,7 @@ Write-Host 'prebuilt.ps1: building the native layer (cargo build --release --loc
 $env:ZANT_NATIVE_PREBUILT_OUT = $OutDir
 $env:ZANT_NATIVE_PREBUILT_COMMIT = $commit
 $env:ZANT_NATIVE_PREBUILT_TOOLCHAIN = $toolchain
-& $Cargo build --release --locked -p zant-sys
+Invoke-ZantCargo build --release --locked -p zant-sys
 if ($LASTEXITCODE -ne 0) { Die 'cargo build --release --locked -p zant-sys failed' }
 
 # cc's create_archive on MSVC writes both zant_native.lib (the real archive) and

@@ -74,15 +74,4 @@ impl Runtime {
             self.send_pointer(id, PointerPhase::Hover, p, 0.0, 0.0);
         }
     }
-
-    /// Ends a drag that lost its pointer (window deactivated, area removed).
-    pub(crate) fn release_pointer_capture(&mut self, p: PointerEvent) {
-        let Some(id) = self.pointer_capture else {
-            return;
-        };
-        self.pointer_capture = None;
-        if !self.cancel_control_drag(id) {
-            self.send_pointer(id, PointerPhase::Up, p, 0.0, 0.0);
-        }
-    }
 }

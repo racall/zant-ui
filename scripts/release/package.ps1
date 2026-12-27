@@ -32,7 +32,9 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
-$Cargo = if ($env:CARGO) { $env:CARGO } else { 'cargo' }
+function Invoke-ZantCargo {
+    if ($env:CARGO) { & $env:CARGO @args } else { & bash ./scripts/cargo.sh @args }
+}
 $TargetDir = if ($env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR } else { Join-Path $Root 'target' }
 $Name = 'zant-windows-x64.zip'
 Set-Location $Root
@@ -66,8 +68,8 @@ if ($prebuilt) {
 
 # --locked keeps the release on the committed Cargo.lock; Rust targets the
 # baseline CPU by default.
-& $Cargo build --release --locked -p zant-cli --bin zant
-if ($LASTEXITCODE -ne 0) { throw 'cargo build -p zant-cli failed' }
+Invoke-ZantCargo build --release --locked -p zant-cli --bin zant
+if ($LASTEXITCODE -ne 0) { throw 'cargo build --release --locked -p zant-cli failed' }
 
 $stage = Join-Path ([IO.Path]::GetTempPath()) ('zant-release-' + [guid]::NewGuid().ToString('N'))
 try {

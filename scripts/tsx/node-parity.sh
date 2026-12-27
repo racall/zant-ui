@@ -22,7 +22,7 @@ if [ ${#probes[@]} -eq 0 ]; then
 fi
 command -v node >/dev/null || { echo "node-parity: node is required"; exit 2; }
 
-./scripts/cargo.sh build -q -p zant-tsx --bin zant-tsx || exit 2
+./scripts/cargo.sh build --locked -q -p zant-tsx --bin zant-tsx || exit 2
 work="$root/target/node-parity"
 mkdir -p "$work/src"
 cat > "$work/Cargo.toml" <<TOML
@@ -79,12 +79,9 @@ $calls        _ => panic!("unknown probe {name}"),
     }
 }
 RUST
-# `scripts/cargo.sh` builds the repository workspace; this crate is its own
-# workspace, so call cargo with the same CARGO_HOME
-if [ -d "$root/.cargo-home" ] && [ -z "${CARGO_HOME:-}" ]; then
-    export CARGO_HOME="$root/.cargo-home"
-fi
-if ! (cd "$work" && CARGO_TARGET_DIR="$root/target/node-parity-target" cargo build -q --manifest-path "$work/Cargo.toml" 2>&1 | grep -E "^(error|warning)" -A8 | head -60; exit "${PIPESTATUS[0]}"); then
+# The generated probe crate is a standalone workspace.
+./scripts/cargo.sh generate-lockfile --manifest-path "$work/Cargo.toml" || exit 2
+if ! (CARGO_TARGET_DIR="$root/target/node-parity-target" ./scripts/cargo.sh build --locked -q --manifest-path "$work/Cargo.toml" 2>&1 | grep -E "^(error|warning)" -A8 | head -60; exit "${PIPESTATUS[0]}"); then
     echo "node-parity: the generated Rust does not build"
     exit 1
 fi

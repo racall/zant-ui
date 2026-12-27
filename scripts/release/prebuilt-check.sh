@@ -15,7 +15,7 @@
 # 6. drops the archive into third_party/zant-native-prebuilt/ (the release
 #    layout installed apps use) and asserts the default path is picked up;
 # 7. removes everything and asserts the normal cold path still builds;
-# 8. runs `cargo test -p zant-sys` with and without the prebuilt path.
+# 8. runs `cargo test --locked -p zant-sys` with and without the prebuilt path.
 #
 # Every step either passes loudly or fails loudly; on a platform where the
 # prebuilt path cannot be exercised this script exits non-zero instead of
@@ -26,7 +26,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-CARGO="${CARGO:-cargo}"
+CARGO="${CARGO:-$ROOT/scripts/cargo.sh}"
 case "$CARGO" in
 */*) CARGO="$(cd "$(dirname "$CARGO")" && pwd)/$(basename "$CARGO")" ;;
 esac
@@ -70,10 +70,10 @@ fi
 build_demo() { # <log file> [env assignments...]
   local log="$1"
   shift
-  echo "  cargo build -p zant-examples --bin zant-demo $*"
-  if ! env "$@" "$CARGO" build -p zant-examples --bin zant-demo >"$log" 2>&1; then
+  echo "  cargo build --locked -p zant-examples --bin zant-demo $*"
+  if ! env "$@" "$CARGO" build --locked -p zant-examples --bin zant-demo >"$log" 2>&1; then
     tail -40 "$log" >&2
-    die "cargo build -p zant-examples --bin zant-demo failed"
+    die "cargo build --locked -p zant-examples --bin zant-demo failed"
   fi
 }
 
@@ -170,23 +170,23 @@ fi
 pass "cold build with no prebuilt"
 
 # ---------------------------------------------------------------------------
-log "8/8  cargo test -p zant-sys with and without the prebuilt path"
+log "8/8  cargo test --locked -p zant-sys with and without the prebuilt path"
 mkdir -p "$DEFAULT_DIR"
 cp "$TMP/prebuilt/libzant_native.a" "$TMP/prebuilt/metadata.txt" "$DEFAULT_DIR/"
 touch crates/zant-sys/build.rs
-if ! "$CARGO" test -p zant-sys >"$TMP/test-prebuilt.log" 2>&1; then
+if ! "$CARGO" test --locked -p zant-sys >"$TMP/test-prebuilt.log" 2>&1; then
   tail -30 "$TMP/test-prebuilt.log" >&2
-  die "cargo test -p zant-sys failed with the prebuilt archive"
+  die "cargo test --locked -p zant-sys failed with the prebuilt archive"
 fi
 grep -q "using the prebuilt native library" "$TMP/test-prebuilt.log" ||
   { tail -20 "$TMP/test-prebuilt.log" >&2; die "zant-sys tests did not use the prebuilt archive"; }
 rm -rf "$DEFAULT_DIR"
 touch crates/zant-sys/build.rs
-if ! "$CARGO" test -p zant-sys >"$TMP/test-cold.log" 2>&1; then
+if ! "$CARGO" test --locked -p zant-sys >"$TMP/test-cold.log" 2>&1; then
   tail -30 "$TMP/test-cold.log" >&2
-  die "cargo test -p zant-sys failed on the cold path"
+  die "cargo test --locked -p zant-sys failed on the cold path"
 fi
-pass "cargo test -p zant-sys passes with and without the prebuilt archive"
+pass "cargo test --locked -p zant-sys passes with and without the prebuilt archive"
 
 # ---------------------------------------------------------------------------
 printf '\n\033[32mprebuilt-check: %d checks passed\033[0m\n' "$PASS"

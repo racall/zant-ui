@@ -27,8 +27,8 @@ set -euo pipefail
 
 VERSION="${1:?usage: package.sh <version> [out-dir]}"
 OUT="${2:-dist}"
-CARGO="${CARGO:-cargo}"
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+CARGO="${CARGO:-$ROOT/scripts/cargo.sh}"
 NAME="zant-macos-arm64.tar.gz"
 TARGET_DIR="${CARGO_TARGET_DIR:-$ROOT/target}"
 cd "$ROOT"

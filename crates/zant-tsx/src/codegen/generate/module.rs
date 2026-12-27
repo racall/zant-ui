@@ -8,6 +8,7 @@ pub(super) fn generate_inner(
     options: &Options<'_>,
     install_extra: Option<fn(&mut Generator<'_>)>,
     diag: &mut Option<Diag>,
+    more: &mut Vec<Diag>,
 ) -> Result<GeneratedFile> {
     if let Err(error) = crate::codegen::generics::validate(module) {
         *diag = Some(error);
@@ -167,7 +168,7 @@ pub(super) fn generate_inner(
     if !failures.is_empty() {
         failures.sort_by_key(|diag| diag.loc);
         let first = failures.remove(0);
-        MORE_DIAGS.with(|slot| *slot.borrow_mut() = failures);
+        *more = failures;
         *g.diag = Some(first);
         return Err(crate::codegen::Error::Tsx);
     }

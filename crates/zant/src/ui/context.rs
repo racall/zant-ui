@@ -28,6 +28,8 @@ pub type KeyBoundsHook = std::rc::Rc<dyn Fn(&str) -> Option<crate::core::geometr
 pub struct BuildCx {
     theme: Theme,
     frame_active: bool,
+    #[cfg(feature = "pdf")]
+    pub(super) previews: super::builders::pdf_preview::Previews,
     now_ms: i64,
     display_scale: f32,
     window_style: WindowStyle,
@@ -48,6 +50,8 @@ impl Default for BuildCx {
         BuildCx {
             theme: Theme::default(),
             frame_active: false,
+            #[cfg(feature = "pdf")]
+            previews: Default::default(),
             now_ms: 0,
             display_scale: 1.0,
             window_style: WindowStyle::Native,
@@ -221,6 +225,10 @@ pub fn begin_frame() {
         build.pending_wake_ms = None;
         build.pending_edited = None;
         build.frame_active = true;
+        #[cfg(feature = "pdf")]
+        {
+            build.previews.ordinal = 0;
+        }
     });
 }
 

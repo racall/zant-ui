@@ -23,16 +23,9 @@ current() {
     done | sort -k2
 }
 
-if [ "${1:-}" = "--update" ]; then
-  {
-    echo "# Files over $LIMIT lines that predate scripts/check-file-size.sh, with their"
-    echo "# line count when recorded. They may only shrink; split them into modules."
-    current
-  } > "$BASELINE"
-  echo "check-file-size: wrote $BASELINE ($(grep -vc '^#' "$BASELINE") files)"
-  exit 0
-fi
-
+snapshot=$(mktemp)
+trap 'rm -f "$snapshot"' EXIT
+current > "$snapshot"
 status=0
 while read -r lines file; do
   allowed=$(awk -v f="$file" '$2 == f { print $1 }' "$BASELINE" 2>/dev/null || true)
@@ -43,6 +36,11 @@ while read -r lines file; do
     echo "check-file-size: $file grew to $lines lines (baseline $allowed): split it instead of growing it"
     status=1
   fi
-done < <(current)
+done < "$snapshot"
+# Never let --update bless growth or a new exemption.
+if [ "$status" -eq 0 ] && [ "${1:-}" = "--update" ]; then
+  { head -n 2 "$BASELINE"; cat "$snapshot"; } > "$snapshot.new"
+  mv "$snapshot.new" "$BASELINE"
+fi
 [ $status -eq 0 ] && echo "check-file-size: ok ($(grep -vc '^#' "$BASELINE") files left to split)"
 exit $status

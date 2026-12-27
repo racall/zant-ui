@@ -75,4 +75,4 @@ zant-sys/native/   C ABI；AppKit / Win32、Metal / Direct3D 12
 | 文档、README、tsconfig、未导入资源、临时 / 隐藏文件 | 忽略 |
 
 `--no-hot` 编译运行一次；`--watch` 使用旧的重启模式。详见 [脚手架](scaffold.md)。
-工作区固定 Rust **1.94.1**（`rust-toolchain.toml`）；生成应用使用 stable。
+工作区固定 Rust **1.94.1**（`rust-toolchain.toml`）；生成应用沿用该版本。

@@ -1,7 +1,7 @@
 //! Zant UI: a native desktop UI framework.
 //!
 //! `unsafe` is confined to the FFI wrappers: `renderer/`, `platform/`,
-//! `image.rs` and `pdf/native.rs`.
+//! `image.rs`, `pdf/native.rs` and the hot ABI entry points.
 #![deny(unsafe_code)]
 
 // Lets `#[derive(Table)]` / `#[derive(TsxProps)]` generated code spell
@@ -23,7 +23,6 @@ pub mod db;
 pub mod desktop;
 pub mod error;
 pub mod flex;
-#[allow(unsafe_code)]
 pub mod hot;
 pub mod i18n;
 pub mod launch;

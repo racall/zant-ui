@@ -103,9 +103,7 @@ pub fn compile_project_i18n(
         });
         unit_files.push(module_index);
     }
-    let mut failure: Option<hooks::expand::Failure> = None;
-    if !hooks::expand::expand(&mut units, &mut failure) {
-        let failure = failure.expect("hook expansion failure");
+    if let Err(failure) = hooks::expand::expand_detailed(&mut units) {
         return Err(ProjectError {
             file: file_of_module[unit_files[failure.unit]],
             diag: Diag {
@@ -147,17 +145,17 @@ pub fn compile_project_i18n(
                 source_path: Some(&file.path),
                 native: file.native,
             };
-            match generate::generate_with(
+            match generate::generate_detailed(
                 basename(&file.path),
                 &module.module,
                 &options,
                 install_extra,
             ) {
                 Ok(generated) => outputs[index] = generated.source,
-                Err(_) => {
+                Err(diagnostics) => {
                     // every file is generated: independent errors are
                     // reported together
-                    for diag in generate::last_diags() {
+                    for diag in diagnostics {
                         // code inlined from another file's hook is reported there
                         let located = match unit_files.iter().position(|file| *file == module_index)
                         {

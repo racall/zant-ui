@@ -45,7 +45,7 @@ TSX 项目默认 `zant run` 原地刷新，行为与限制见 [脚手架](scaffo
 macOS 可重复的无桌面验证（保留新建应用、日志、PID、截图与状态 envelope；输出目录需为空）：
 
 ```bash
-./scripts/cargo.sh build -p zant-cli
+./scripts/cargo.sh build --locked -p zant-cli
 python3 scripts/tsx/hot-check.py /tmp/zant-hot-evidence
 ```
 
@@ -55,7 +55,7 @@ python3 scripts/tsx/hot-check.py /tmp/zant-hot-evidence
 单独检查模板的 TSX 与 native 规范代码生成（不链接或启动应用）：
 
 ```bash
-./scripts/cargo.sh run -q -p zant-tsx --bin zant-tsx -- \
+./scripts/cargo.sh run --locked -q -p zant-tsx --bin zant-tsx -- \
   --out /tmp/zant-template-rust --src scaffold/template-ts/src --native scaffold/template-ts/native
 ```
 
@@ -80,19 +80,19 @@ macOS 加载新库可能受系统安全检查影响；后台加载超过 250 ms 
 
 ```bash
 ./scripts/fetch_skia.sh    # macOS 首次；Windows 用 scripts/fetch_skia_windows.ps1
-cargo build --workspace
-cargo test --workspace
-cargo build --release --workspace
-cargo run -p zant-examples --bin zant-demo       # 声明式示例
-cargo run -p zant-examples --bin zant-gallery    # 命令式画廊
-cargo run -p zant-examples --bin zant-markdown   # Markdown 渲染画廊（ZANT_DARK=1 深色）
-cargo run -p zant-examples --bin zant-math       # 公式画廊
-cargo run -p zant-examples --bin zant-components # 全部组件总览（ZANT_DARK=1 深色）
-cargo run -p zant-examples --bin zant-pdf -- a.pdf # PDF 阅读器（ZANT_PDF_PAGE=起始页，从 0 开始，last 为最后一页；ZANT_PDF_ZOOM=1.5；
+./scripts/cargo.sh build --locked --workspace
+./scripts/cargo.sh test --locked --workspace
+./scripts/cargo.sh build --locked --release --workspace
+./scripts/cargo.sh run --locked -p zant-examples --bin zant-demo       # 声明式示例
+./scripts/cargo.sh run --locked -p zant-examples --bin zant-gallery    # 命令式画廊
+./scripts/cargo.sh run --locked -p zant-examples --bin zant-markdown   # Markdown 渲染画廊（ZANT_DARK=1 深色）
+./scripts/cargo.sh run --locked -p zant-examples --bin zant-math       # 公式画廊
+./scripts/cargo.sh run --locked -p zant-examples --bin zant-components # 全部组件总览（ZANT_DARK=1 深色）
+./scripts/cargo.sh run --locked -p zant-examples --bin zant-pdf -- a.pdf # PDF 阅读器（ZANT_PDF_PAGE=起始页，从 0 开始，last 为最后一页；ZANT_PDF_ZOOM=1.5；
                                                    # ZANT_PDF_SEARCH=搜索词；ZANT_PDF_DEMO=1 示例批注；ZANT_PDF_PROBE=1 只输出文档信息）
 ```
 
-沙箱里把 `cargo` 换成 `./scripts/cargo.sh`，例如 `./scripts/cargo.sh test -p zant markdown`。
+以上命令从仓库根目录执行。CI 和发布构建使用 `--locked`，依赖或工作区版本变更时一并提交 `Cargo.lock`。
 
 ## 环境变量
 
@@ -129,14 +129,14 @@ cargo run -p zant-examples --bin zant-pdf -- a.pdf # PDF 阅读器（ZANT_PDF_PA
   用来无人值守地测帧率；`=quiet` 不打印 `[event]`。
 - `ZANT_WINDOW_SIZE=WxH`：覆盖初始窗口尺寸（自动化截图用）。
 
-性能要看 Release 构建（`cargo build --release`）：不要用 Debug 构建的耗时推断发布版性能。
+性能要看 Release 构建（`./scripts/cargo.sh build --release --locked`）：不要用 Debug 构建的耗时推断发布版性能。
 Windows 上写 stderr 会影响帧耗时，不要在每帧都会执行的路径里打印。
 
 视觉检查的示例文档：[`docs/showcase.md`](showcase.md) 覆盖全部 Markdown 与公式渲染。
 
 ## 测试
 
-`cargo test --workspace`（macOS 与 Windows 都要通过）覆盖 Flex 布局、组件、声明式 UI 与协调、
+`./scripts/cargo.sh test --locked --workspace`（macOS 与 Windows 都要通过）覆盖 Flex 布局、组件、声明式 UI 与协调、
 节点生命周期、动效（假时钟）、文本、Store / SQLite、指针区域、文字选择、PDF 阅读器（选择 / 搜索 /
 批注 / 导出）、Markdown（含 remend 522 条上游用例）与数学排版（含 mhchem 823 条用例全部可排版）、
 以及 `zant-tsx` 的 lexer / parser / hooks / codegen 黄金用例。
@@ -149,6 +149,7 @@ Windows 上写 stderr 会影响帧耗时，不要在每帧都会执行的路径�
 - 文件行数：`scripts/check-file-size.sh`（CI 也跑）。源码文件控制在 500 行左右；超过的新文件直接失败，
   `scripts/file-size-baseline.txt` 里的旧文件只许变短。拆成模块后运行 `scripts/check-file-size.sh --update`
   去掉它的条目。
+- `./scripts/check-arch.sh` 限制 core 中引用组件的文件最多 6 个，检查热更新的 FFI 边界。
 - Windows 同步：`scripts/win/sync.sh` 会附带文件清单，`scripts/win/prune.ps1` 删掉测试机上已移动 / 删除的源码文件。
 
 ## 组件跨布局检查
@@ -190,7 +191,7 @@ scripts/bench.sh --no-build stream  # 用已有的 target/release/zant-bench，�
 工作线程追加文本后 `ui::post_wake()`。用 Release 构建测：
 
 ```bash
-cargo build --release -p zant-examples
+./scripts/cargo.sh build --locked --release -p zant-examples
 ZANT_FRAME_STATS=1 ZANT_STREAM_EXIT=1 ./target/release/zant-md-stream            # 内置回复
 ZANT_STREAM_HISTORY=30 ZANT_STREAM_CHARS=12 ZANT_STREAM_MS=8 ./target/release/zant-md-stream long.md
 curl -N … | ./target/release/zant-md-stream --sse                                  # 真实 SSE（text_delta）
@@ -243,7 +244,7 @@ Debug 耗时只供排查，性能结论需用 Release。没有桌面权限时，
 
 ```bash
 scripts/win/sync.sh ../stillmd                     # 同步框架和应用（保持同级目录）
-scripts/win/remote.sh XyUI 'cargo test --workspace'   # 远程执行（UTF-8 输出）
+scripts/win/remote.sh XyUI 'bash ./scripts/cargo.sh test --locked --workspace'   # 远程执行（Git Bash，UTF-8 输出）
 scripts/win/remote.sh XyUI 'powershell -File scripts/win/run-desktop.ps1 -Exe target\release\zant-demo.exe -Env "ZANT_SNAPSHOT=$env:TEMP\a.png;ZANT_SNAPSHOT_EXIT=1" -Wait 30'
 ```
 
@@ -293,7 +294,7 @@ UTF-8（Windows PowerShell 5.1）。单个桌面脚本默认跑 `target\debug\` 
 `crates/zant-cli/` 编译为 `target/debug/zant`：
 
 ```bash
-cargo build -p zant-cli
+./scripts/cargo.sh build --locked -p zant-cli
 ./target/debug/zant create my-app
 ```
 
@@ -315,17 +316,19 @@ Zant 不发布到 crates.io：所有 crate 都是 `publish = false`，应用从�
 
 1. 改根 `Cargo.toml` 的 `[workspace.package].version`（以及需要的话 `rust-version`；工具链由
    `rust-toolchain.toml` 固定，安装脚本装发布包里这个文件写的 channel，CI 用同一 channel，不用再改版本号），
-   提交到 main；
-2. 打标签并推送：`git tag v0.2.0 && git push origin v0.2.0`；
+   同步更新 `Cargo.lock`，提交到 main。等待该提交的 `rust.yml` 在两个平台都通过，包括模板创建和编译、文件行数与架构检查。
+2. 在同一提交打标签并推送，例如 `git tag v0.2.23 && git push origin v0.2.23`。
 3. GitHub Actions（`.github/workflows/release.yml`）在 macOS 和 Windows 上下载 Skia 等依赖，用 rustup
    安装 `rust-toolchain.toml` 固定的工具链，先用 `scripts/release/prebuilt.sh` / `prebuilt.ps1` 构建原生层，
-   并运行 `cargo test -p zant-sys` 验证预编译库可链接、可运行；再以 `ZANT_NATIVE_PREBUILT` 指向该库，
-   用 `cargo build --release --locked -p zant-cli --bin zant` 编译 zant，用
+   并运行 `./scripts/cargo.sh test --locked -p zant-sys` 验证预编译库可链接、可运行；再以 `ZANT_NATIVE_PREBUILT` 指向该库，
+   用 `./scripts/cargo.sh build --release --locked -p zant-cli --bin zant` 编译 zant，用
    `scripts/release/package.sh` / `package.ps1` 打包（发布包 = `bin/zant` + `zant-ui/`，含 Rust workspace、
    原生源码、Skia 库与头文件，以及 `third_party/zant-native-prebuilt/` 的原生静态库与源码哈希元数据）；最后发布 Release，附件为
    `zant-macos-arm64.tar.gz`、`zant-windows-x64.zip`、各自的 `.sha256`、`version.txt` 和两个安装脚本。
 
-手动运行这个工作流（Actions → release → Run workflow）只构建发布包作为 artifact，不发布。
+分支上的手动运行只生成 artifact。标签运行先创建草稿，两端各自上传归档与 SHA-256 文件。中断后在 Actions → release → Run workflow 选择**原标签**，将 `platform` 设为 `macos` 或 `windows` 单独重建该平台。已发布的版本和其他提交的草稿都拒绝覆盖。
+
+发布前下载草稿的全部七个附件，检查文件集合、安装脚本、校验值、归档内的版本、锁文件、原生库及其提交。再次确认远程标签和 main 上最新的同提交 CI 结果。任一步失败都保留草稿。可在干净的标签检出中用 `./scripts/verify-release.sh /path/to/downloaded-assets v0.2.23` 做本地验收，附件目录放在仓库外。
 
 本地自检与试打包（先准备 Skia 和 `scripts/release/prebuilt.sh` 生成的原生库，
 或用 `ZANT_NATIVE_PREBUILT` 指向现有库）：`ZANT_DRY_RUN=1 ./scripts/release/package.sh dev dist` 只检查输入并列出会打进包里的

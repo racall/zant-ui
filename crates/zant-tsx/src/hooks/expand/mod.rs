@@ -70,6 +70,17 @@ pub fn decode(unit: usize, loc: Loc) -> (usize, Loc) {
 /// Inlines every custom hook call of every unit's components, then removes
 /// the hooks (they are not code of their own).
 pub fn expand(units: &mut [Unit], failure: &mut Option<Failure>) -> bool {
+    match expand_detailed(units) {
+        Ok(()) => true,
+        Err(error) => {
+            *failure = Some(error);
+            false
+        }
+    }
+}
+
+/// Inline hooks and preserve the original unit and location of any failure.
+pub fn expand_detailed(units: &mut [Unit]) -> Result<(), Failure> {
     for i in 0..units.len() {
         let count = units[i].module.functions.len();
         for fi in 0..count {
@@ -97,10 +108,7 @@ pub fn expand(units: &mut [Unit], failure: &mut Option<Failure>) -> bool {
             for (u, name) in pending {
                 units[u].exported.push(name);
             }
-            let component = match result {
-                Ok(component) => component,
-                Err(why) => return report(failure, i, why),
-            };
+            let component = result.map_err(|why| report(i, why))?;
             *units[i].module.functions[fi].func = component;
         }
     }
@@ -113,7 +121,7 @@ pub fn expand(units: &mut [Unit], failure: &mut Option<Failure>) -> bool {
                     text(&found.name)
                 ),
             };
-            return report(failure, i, why);
+            return Err(report(i, why));
         }
     }
     // which imports name hooks, before the hooks go
@@ -125,17 +133,16 @@ pub fn expand(units: &mut [Unit], failure: &mut Option<Failure>) -> bool {
         finish(&mut units[i]);
         units[i].module.imports = list;
     }
-    true
+    Ok(())
 }
 
-fn report(failure: &mut Option<Failure>, unit: usize, why: Error) -> bool {
+fn report(unit: usize, why: Error) -> Failure {
     let (unit, loc) = decode(unit, why.loc);
-    *failure = Some(Failure {
+    Failure {
         unit,
         loc,
         msg: why.msg,
-    });
-    false
+    }
 }
 
 /// React's rule: components are capitalized.

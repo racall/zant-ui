@@ -100,7 +100,7 @@ impl Runtime {
                 self.pointer_pressed = matches!(event, Event::PointerDown(_));
             }
             Event::Scroll(p) => self.pointer_position = Some([p.x, p.y]),
-            Event::PointerLeave(_) | Event::WindowBlur => {
+            Event::PointerLeave(_) => {
                 self.pointer_position = None;
                 self.pointer_pressed = false;
             }
@@ -176,17 +176,10 @@ impl Runtime {
                     self.needs_build = true;
                 }
                 self.active = false;
-                self.sel_dragging = false;
-                self.release_pointer_capture(crate::core::events::PointerEvent {
-                    x: self.last_click_x,
-                    y: self.last_click_y,
-                    ..Default::default()
-                });
+                self.cleanup_pointer(super::pointer::Cleanup::Blur);
                 self.cancel_focused_composition();
                 self.close_select();
                 self.tree.set_focus(None);
-                self.set_hover(None);
-                self.clear_pressed();
                 self.tree.mark_paint_dirty();
                 0
             }
