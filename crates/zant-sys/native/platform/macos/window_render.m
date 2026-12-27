@@ -114,10 +114,9 @@ static CGImageRef zant_create_cgimage(ZantWindow *window, size_t *out_width,
     return image;
 }
 
-void zant_render_window(ZantWindow *window) {
-    if (!window || !window->host.draw || window->in_draw) return;
-    window->in_draw = true;
-
+/* Defer even raster resize until the host has the runtime borrow. */
+static ZantCanvas *zant_begin_window(void *context) {
+    ZantWindow *window = context;
     const CGFloat scale = window->view.window.backingScaleFactor;
     const CGFloat logical_width = NSWidth(window->view.bounds);
     const CGFloat logical_height = NSHeight(window->view.bounds);
@@ -138,15 +137,26 @@ void zant_render_window(ZantWindow *window) {
     window->width_px = pixel_width;
     window->height_px = pixel_height;
 
-    if (window->renderer) {
-        ZantCanvas *canvas = zant_renderer_begin(window->renderer, (float)scale);
-        if (canvas) {
-            window->host.draw(window->host.userdata, canvas, (float)logical_width,
-                              (float)logical_height, (float)scale);
-        }
+    return zant_renderer_begin(window->renderer, (float)scale);
+}
+
+/* Private Metal bridge. Consumes a completed sample without waiting. */
+extern int64_t zant_metal_take_latency(ZantRenderer *renderer);
+
+void zant_render_window(ZantWindow *window) {
+    if (!window || !window->host.draw || window->in_draw) return;
+    window->in_draw = true;
+
+    const CGFloat logical_width = NSWidth(window->view.bounds);
+    const CGFloat logical_height = NSHeight(window->view.bounds);
+    const int result = window->host.draw(window->host.userdata, zant_begin_window, window,
+        (float)logical_width, (float)logical_height, (float)window->view.window.backingScaleFactor);
+    bool present = false;
+    if (result > 0) {
         zant_renderer_end(window->renderer);
 
-        if (!zant_renderer_is_gpu(window->renderer)) {
+        present = zant_renderer_is_gpu(window->renderer);
+        if (!present) {
             size_t image_width = 0;
             size_t image_height = 0;
             /* a hidden window's frame builds and paints but shows nothing
@@ -165,13 +175,16 @@ void zant_render_window(ZantWindow *window) {
                       respectFlipped:YES
                                hints:nil];
                 CGImageRelease(image);
+                present = true;
             }
         }
     }
 
     window->in_draw = false;
-    if (window->host.next_frame_delay) {
+    bool redraw = false;
+    if (window->host.next_frame_delay && !window->closing) {
         const int delay = window->host.next_frame_delay(window->host.userdata);
+        redraw = delay >= 0;
         /* animations run on the display link; slower work (caret blink,
            tooltip delay) on a one-shot timer */
         const bool animating = delay > 0 && delay <= 16 && !window->closing;
@@ -186,6 +199,10 @@ void zant_render_window(ZantWindow *window) {
         } else if (delay >= 0) {
             zant_schedule_redraw(window, delay);
         }
+    }
+    if (window->host.frame_done) {
+        window->host.frame_done(window->host.userdata, present, redraw,
+                                zant_metal_take_latency(window->renderer));
     }
 }
 

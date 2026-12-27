@@ -36,6 +36,34 @@ pub(crate) fn resolve_width(style: &FlexStyle, available: f32) -> Option<f32> {
     style.width
 }
 
+/// Resolve percentages only against a definite parent, never the unbounded
+/// measurement sentinel used by auto-height rows and scroll containers.
+pub(super) fn resolve_height(style: &FlexStyle, available: Option<f32>) -> Option<f32> {
+    style
+        .height_percent
+        .zip(available)
+        .map(|(p, h)| h.max(0.0) * p / 100.0)
+        .or(style.height)
+}
+
+/// An explicitly sized slider keeps that axis even in a growing flex line.
+/// Apply this before distribution so siblings receive the remaining space.
+#[inline]
+pub(super) fn main_style(node: &crate::core::node::RetainedNode, horizontal: bool) -> FlexStyle {
+    let mut style = node.style;
+    let explicit = if horizontal {
+        style.width.is_some() || style.width_percent.is_some()
+    } else {
+        style.height.is_some() || style.height_percent.is_some()
+    };
+    if explicit && matches!(node.data, NodeData::Slider(_)) {
+        style.basis = None;
+        style.grow = 0.0;
+        style.shrink = 0.0;
+    }
+    style
+}
+
 /// `align-self` of the child wins over the parent's
 /// `align-items`.
 pub(crate) fn effective_align(parent: &FlexStyle, child: &FlexStyle) -> flex::Align {
@@ -161,7 +189,7 @@ pub(crate) fn intrinsic_width(
             }
         }
         NodeKind::Input => input_measure_width(&style),
-        NodeKind::Slider => style.width.unwrap_or(160.0),
+        NodeKind::Slider => crate::components::slider::natural_size(theme).width,
         NodeKind::Toggle => {
             let enabled = nodes[id].enabled;
             match &mut nodes[id].data {
@@ -271,7 +299,7 @@ pub(crate) fn intrinsic_height(nodes: &mut Nodes<'_>, id: NodeId, width: f32, th
             }
         }
         NodeKind::Input => input_measure_height(&style),
-        NodeKind::Slider => 32.0,
+        NodeKind::Slider => crate::components::slider::natural_size(theme).height,
         NodeKind::Toggle => crate::components::toggle::measure_height(&style),
         NodeKind::Image => match &nodes[id].data {
             NodeData::Image(data) => crate::components::image::measure_height(&style, data, width),

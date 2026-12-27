@@ -27,7 +27,7 @@ use std::sync::Mutex;
 use std::time::Instant;
 
 use zant_sys::hot::ZantHotConfig;
-use zant_sys::platform::{self as ffi, ZantCanvas, ZantEvent, ZantHost, ZantWindow};
+use zant_sys::platform::{self as ffi, ZantBeginFrame, ZantEvent, ZantHost, ZantWindow};
 
 use library::Library;
 
@@ -331,6 +331,7 @@ fn host_table() -> ZantHost {
     ZantHost {
         userdata: std::ptr::null_mut(),
         draw: Some(on_draw),
+        frame_done: Some(on_frame_done),
         event: Some(on_event),
         ime_rect: Some(on_ime_rect),
         next_frame_delay: Some(on_next_frame_delay),
@@ -346,6 +347,7 @@ fn table() -> Option<ZantHost> {
         slot.borrow().as_ref().map(|current| ZantHost {
             userdata: current.table.userdata,
             draw: current.table.draw,
+            frame_done: current.table.frame_done,
             event: current.table.event,
             ime_rect: current.table.ime_rect,
             next_frame_delay: current.table.next_frame_delay,
@@ -357,17 +359,31 @@ fn table() -> Option<ZantHost> {
 
 unsafe extern "C" fn on_draw(
     _userdata: *mut c_void,
-    canvas: *mut ZantCanvas,
+    begin: ZantBeginFrame,
+    context: *mut c_void,
     width: f32,
     height: f32,
     dpr: f32,
-) {
+) -> i32 {
     if let Some(table) = table()
         && let Some(draw) = table.draw
     {
         // SAFETY: forwarding the native call to the instance's own callback.
-        unsafe { draw(table.userdata, canvas, width, height, dpr) };
-        debug::frame();
+        let result = unsafe { draw(table.userdata, begin, context, width, height, dpr) };
+        if result > 0 {
+            debug::frame();
+        }
+        return result;
+    }
+    0
+}
+
+unsafe extern "C" fn on_frame_done(_: *mut c_void, present: i32, redraw: i32, latency: i64) {
+    if let Some(table) = table()
+        && let Some(done) = table.frame_done
+    {
+        // SAFETY: the active instance owns this table for the call.
+        unsafe { done(table.userdata, present, redraw, latency) };
     }
 }
 

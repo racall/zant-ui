@@ -17,6 +17,7 @@ use crate::core::events;
 use crate::platform::platform::{self, HostHandler};
 
 use super::Runtime;
+use crate::renderer::canvas::Canvas;
 
 /// Forwards the native host callbacks into the runtime.
 pub struct RuntimeHost {
@@ -31,12 +32,30 @@ impl RuntimeHost {
 }
 
 impl HostHandler for RuntimeHost {
-    fn draw(&mut self, canvas: crate::renderer::canvas::Canvas, width: f32, height: f32, dpr: f32) {
-        // A nested draw (modal native loop) while an event is dispatching: the
-        // runtime is already borrowed, so the frame is skipped.
-        if let Ok(mut runtime) = self.core.try_borrow_mut() {
-            runtime.render_frame(canvas, width, height, dpr);
-        }
+    fn draw(&mut self, canvas: Canvas, width: f32, height: f32, dpr: f32) {
+        self.try_draw(&mut || Some(canvas), width, height, dpr);
+    }
+
+    fn try_draw(
+        &mut self,
+        begin: &mut dyn FnMut() -> Option<Canvas>,
+        width: f32,
+        height: f32,
+        dpr: f32,
+    ) -> bool {
+        let Ok(mut runtime) = self.core.try_borrow_mut() else {
+            return false;
+        };
+        let Some(canvas) = begin() else { return false };
+        runtime.render_frame(canvas, width, height, dpr);
+        true
+    }
+
+    fn frame_observer(&self) -> Option<Box<dyn Fn(platform::FrameCounters, i64)>> {
+        let trace = self.core.try_borrow().ok()?.input_trace.clone()?;
+        Some(Box::new(move |counts, latency| {
+            trace.complete(counts, latency)
+        }))
     }
 
     fn event(&mut self, event: &platform::Event) -> bool {

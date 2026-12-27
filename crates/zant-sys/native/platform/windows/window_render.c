@@ -112,10 +112,10 @@ void zant_request(ZantWindow *w) {
     }
 }
 
-static void zant_present_raster(ZantWindow *w, HDC dc) {
+static bool zant_present_raster(ZantWindow *w, HDC dc) {
     int width = 0, height = 0, stride = 0;
     void *pixels = zant_renderer_pixels(w->renderer, &width, &height, &stride);
-    if (!pixels || width <= 0 || height <= 0 || stride <= 0) return;
+    if (!pixels || width <= 0 || height <= 0 || stride <= 0) return false;
     BITMAPINFO bmi;
     memset(&bmi, 0, sizeof(bmi));
     bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
@@ -124,12 +124,12 @@ static void zant_present_raster(ZantWindow *w, HDC dc) {
     bmi.bmiHeader.biPlanes = 1;
     bmi.bmiHeader.biBitCount = 32;
     bmi.bmiHeader.biCompression = BI_RGB; /* BGRA: Skia's native order on Windows */
-    SetDIBitsToDevice(dc, 0, 0, (DWORD)width, (DWORD)height, 0, 0, 0, (UINT)height, pixels, &bmi,
-                      DIB_RGB_COLORS);
+    return SetDIBitsToDevice(dc, 0, 0, (DWORD)width, (DWORD)height, 0, 0, 0, (UINT)height, pixels, &bmi,
+                      DIB_RGB_COLORS) != 0;
 }
 
-static void zant_schedule_next(ZantWindow *w) {
-    if (!w->host.next_frame_delay || w->closing) return;
+static bool zant_schedule_next(ZantWindow *w) {
+    if (!w->host.next_frame_delay || w->closing) return false;
     const int delay = w->host.next_frame_delay(w->host.userdata);
     w->animating = delay > 0 && delay <= 16;
     KillTimer(w->hwnd, ZANT_TIMER_REDRAW);
@@ -147,6 +147,7 @@ static void zant_schedule_next(ZantWindow *w) {
     } else if (delay == 0) {
         zant_request(w);
     }
+    return delay >= 0;
 }
 
 static void zant_record_draw(ZantWindow *w, ZantFrameSource source) {
@@ -163,6 +164,22 @@ static void zant_record_draw(ZantWindow *w, ZantFrameSource source) {
     /* The first frame of a move compares against the last frame before entry. */
     w->last_draw_width_px = w->width_px;
     w->last_draw_height_px = w->height_px;
+}
+
+typedef struct {
+    ZantWindow *window;
+    ZantRenderer *renderer;
+} ZantDrawContext;
+
+static ZantCanvas *zant_begin_window(void *context) {
+    ZantDrawContext *frame = context;
+    ZantWindow *w = frame->window;
+    ZantRenderer *renderer = frame->renderer;
+    if (renderer == w->renderer) zant_renderer_resize(renderer, w->width_px, w->height_px);
+    const long long begin_start = w->trace.active ? zant_now_us() : 0;
+    ZantCanvas *canvas = zant_renderer_begin(renderer, w->scale);
+    if (begin_start) zant_record_timing(&w->trace.begin, zant_now_us() - begin_start);
+    return canvas;
 }
 
 void zant_render(ZantWindow *w, HDC dc, ZantFrameSource source) {
@@ -185,24 +202,25 @@ void zant_render(ZantWindow *w, HDC dc, ZantFrameSource source) {
     w->in_draw = true;
     /* a minimized window has no client area: it keeps its restored size */
     if (!IsIconic(w->hwnd)) zant_update_client_size(w);
-    if (!background) zant_renderer_resize(renderer, w->width_px, w->height_px);
-    const long long begin_start = w->trace.active ? zant_now_us() : 0;
-    ZantCanvas *canvas = zant_renderer_begin(renderer, w->scale);
-    if (begin_start) zant_record_timing(&w->trace.begin, zant_now_us() - begin_start);
-    if (canvas) {
+    ZantDrawContext frame = {w, renderer};
+    const int result = w->host.draw(w->host.userdata, zant_begin_window, &frame,
+                                    zant_logical_width(w), zant_logical_height(w), w->scale);
+    const bool gpu = zant_renderer_is_gpu(renderer);
+    bool present = false;
+    if (result > 0) {
         zant_record_draw(w, source);
-        w->host.draw(w->host.userdata, canvas, zant_logical_width(w), zant_logical_height(w), w->scale);
-    }
-    zant_renderer_end(renderer);
-    const bool gpu = zant_renderer_is_gpu(w->renderer);
-    if (!gpu && !background) {
-        HDC target = dc ? dc : GetDC(w->hwnd);
-        zant_present_raster(w, target);
-        if (!dc) ReleaseDC(w->hwnd, target);
+        zant_renderer_end(renderer);
+        present = gpu;
+        if (!gpu && !background) {
+            HDC target = dc ? dc : GetDC(w->hwnd);
+            present = zant_present_raster(w, target);
+            if (!dc) ReleaseDC(w->hwnd, target);
+        }
     }
     w->in_draw = false;
     w->last_frame_us = zant_now_us();
-    zant_schedule_next(w);
+    const bool redraw = zant_schedule_next(w);
+    if (w->host.frame_done) w->host.frame_done(w->host.userdata, present, redraw, -1);
     /* raster animation frames wait for the next composition (vsync) */
     if (w->animating && !gpu && !w->in_size_move && !background) DwmFlush();
     /* A host callback may have run a nested message loop. */

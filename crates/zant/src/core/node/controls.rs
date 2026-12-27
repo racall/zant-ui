@@ -1,6 +1,24 @@
 //! Retained data of controls: buttons, inputs, toggles and selects.
 
 use super::*;
+use crate::motion::track::{TimedSpring, Track};
+
+pub(crate) struct SliderRange {
+    pub min: f32,
+    pub max: f32,
+    pub step: f32,
+    pub value: f32,
+}
+
+/// Normalized numeric state and retained interaction channels.
+pub struct SliderData {
+    pub(crate) range: SliderRange,
+    pub(crate) on_change: Option<crate::ui::actions::NumberAction>,
+    pub(crate) thumb: Track,
+    pub(crate) hovered: bool,
+    pub(crate) focus_visible: bool,
+    pub(crate) hover: TimedSpring,
+}
 
 /// `ButtonData`: label, antd variant, interaction state and its transitions.
 pub struct ButtonData {
@@ -16,7 +34,7 @@ pub struct ButtonData {
     // transitions (targets follow the booleans above) and their sampled
     // values for paint
     pub hover: Animated,
-    pub(crate) scale: crate::components::interaction::TimedSpring,
+    pub(crate) scale: TimedSpring,
     pub press: Animated,
     /// Click wave (antd `Wave`), 0..1 over 600ms; 1 = idle.
     pub wave: Animated,
@@ -57,10 +75,7 @@ impl Default for ButtonData {
             focused: false,
             focus_visible: false,
             hover: Animated::default(),
-            scale: crate::components::interaction::TimedSpring::new(
-                0.0,
-                crate::motion::AppleSpring::Press,
-            ),
+            scale: TimedSpring::new(0.0, crate::motion::AppleSpring::Press),
             press: Animated::default(),
             wave: Animated::at(1.0),
             hover_t: 0.0,
@@ -263,7 +278,7 @@ pub(super) fn floor_char_boundary(text: &str, at: usize) -> usize {
 /// `ToggleData`: checkbox / switch / radio state.
 pub struct ToggleData {
     pub label: Str,
-    pub(crate) thumb: Option<Box<crate::components::interaction::Track>>,
+    pub(crate) thumb: Option<Box<Track>>,
     pub kind: ToggleKind,
     pub checked: bool,
     pub hovered: bool,

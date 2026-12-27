@@ -106,8 +106,15 @@ cargo run -p zant-examples --bin zant-pdf -- a.pdf # PDF 阅读器（ZANT_PDF_PA
 - `ZANT_RAW_LOGS=1`：`zant run` 显示原始日志（macOS 默认隐藏输入法框架的无害日志；Windows 不过滤）。
 - `ZANT_LAYOUT_FILE=/path/layout.txt`：每帧写出带 key 节点的位置（`key x y 宽 高`，逻辑像素，
   Tab 分隔），供 UI 自动化按 key 点击。
-- `ZANT_INPUT_TRACE=1`：在 stderr 记录指针按下 / 松开进入运行时、每帧开始的时间；macOS Metal 后端还记录
-  从帧提交到实际呈现的间隔，用于定位输入到屏幕的延迟。需在启动前设置，日常测性能时关闭，避免日志影响结果。
+- 启动前设置 `ZANT_INPUT_TRACE=1`，按窗口记录按下、松开、帧开始的单调时钟（毫秒）。
+  `Window::frame_counters()` 和每帧日志都提供该窗口自创建或热加载以来的累计值。
+  `begin` 计绘制请求，`host_drew` 计宿主完成绘制，`borrow_failed` 计重入时借用失败，
+  `present` 计 GPU 提交或光栅显示，`redraw_scheduled` 计帧末安排的后续重绘。
+  热加载 ABI v2 的 `ZantHost.draw` 取得借用后才调用 `begin` 获取画布，返回 1 表示已绘制，
+  0 表示无画布，-1 表示借用冲突。冲突时保留上一帧，用一次性计时器重试。
+  `frame_done` 在提交和调度后回报结果。Metal 完成回调只存放耗时，后续帧取最近样本，
+  因此静止前的最后一次呈现可能没有日志。输入、帧统计和呈现共用后台输出队列（32 行，
+  满时丢新日志），测性能时请关闭追踪。
 - `pointer_events` 和 `max_pointer_ms` 随帧统计输出，记录按下及释放次数、从分发到下一帧绘制记录完成的最长时间，不包含显示器扫描输出。
 - `ZANT_FRAME_STATS=1`：每秒在 stderr 输出 `[frames]`：帧数、最慢一帧及其 rebuild / layout / paint
   耗时（Rust 与 Skia 录制，不含 GPU）、最长帧间隔、缩放时画出的新尺寸帧数与「尺寸变化 → 出帧」最长延迟、

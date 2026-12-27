@@ -238,9 +238,22 @@ impl GalleryHost {
 
 impl HostHandler for GalleryHost {
     fn draw(&mut self, canvas: Canvas, width: f32, height: f32, dpr: f32) {
-        if let Ok(mut app) = self.app.try_borrow_mut() {
-            app.draw(canvas, width, height, dpr);
-        }
+        self.try_draw(&mut || Some(canvas), width, height, dpr);
+    }
+
+    fn try_draw(
+        &mut self,
+        begin: &mut dyn FnMut() -> Option<Canvas>,
+        width: f32,
+        height: f32,
+        dpr: f32,
+    ) -> bool {
+        let Ok(mut app) = self.app.try_borrow_mut() else {
+            return false;
+        };
+        let Some(canvas) = begin() else { return false };
+        app.draw(canvas, width, height, dpr);
+        true
     }
 
     fn event(&mut self, event: &platform::Event) -> bool {

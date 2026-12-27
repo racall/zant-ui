@@ -41,7 +41,7 @@ pub(crate) fn layout_column(
     items.reserve(n);
 
     for (i, &child_id) in ids.iter().enumerate() {
-        let child_style = nodes[child_id].style;
+        let child_style = super::intrinsic::main_style(&nodes[child_id], false);
         let mut child_width = resolve_width(&child_style, inner_width).unwrap_or_else(|| {
             if effective_align(&style, &child_style) == flex::Align::Stretch {
                 (inner_width - child_style.margin.horizontal()).max(0.0)
@@ -60,12 +60,7 @@ pub(crate) fn layout_column(
         } else {
             child_style
                 .basis
-                .or_else(|| {
-                    child_style
-                        .height_percent
-                        .map(|percent| inner_height.unwrap_or(0.0).max(0.0) * percent / 100.0)
-                })
-                .or(child_style.height)
+                .or_else(|| super::intrinsic::resolve_height(&child_style, inner_height))
                 .unwrap_or_else(|| intrinsic_height(nodes, child_id, child_width, theme))
         };
         items.push(flex::Item {

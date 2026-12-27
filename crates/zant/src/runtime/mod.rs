@@ -110,6 +110,7 @@ pub struct Runtime {
     /// `ZANT_FRAME_STATS=1`: once a second print frames drawn, the slowest
     /// frame and the longest gap between frames.
     pub frame_stats: Option<FrameStats>,
+    pub(crate) input_trace: Option<debug::InputTrace>,
     pub viewport: Size,
     pub last_width: f32,
     pub last_height: f32,
@@ -217,6 +218,7 @@ impl Runtime {
             dispatch_depth: 0,
             layout_file: None,
             frame_stats: None,
+            input_trace: debug::InputTrace::from_env(),
             viewport: Size::default(),
             last_width: 0.0,
             last_height: 0.0,
@@ -407,12 +409,4 @@ pub(crate) fn action_cx(app: &mut Box<dyn App>) -> ActionCx<'_> {
     }
     let root: &mut dyn std::any::Any = app.as_mut();
     ActionCx::new(root)
-}
-
-/// `ZANT_INPUT_TRACE=1`: prints when pointer presses / releases are handled
-/// and when each frame starts (and on macOS when each frame reaches the
-/// screen), to measure input-to-screen latency. Read once.
-pub(crate) fn input_trace() -> bool {
-    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ON.get_or_init(|| std::env::var_os("ZANT_INPUT_TRACE").is_some_and(|v| !v.is_empty()))
 }

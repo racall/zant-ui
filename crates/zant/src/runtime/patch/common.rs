@@ -18,7 +18,7 @@ impl Runtime {
             self.focus_memory.scope_may_open |= element.visual.focus_scope;
             node.motion = element.motion;
             if let NodeData::Container(data) = &mut node.data {
-                use crate::components::interaction::{TimedSpring, Track};
+                use crate::motion::track::{TimedSpring, Track};
                 if element.segment_thumb != data.segment.is_some() {
                     data.segment = element
                         .segment_thumb

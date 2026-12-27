@@ -20,7 +20,7 @@ pub(crate) fn follow(data: &mut ToggleData, x: f32, now: i64) -> bool {
         return false;
     };
     let value = drag.sample(x, now);
-    drag.moved && thumb.follow(f64::from((value / TRAVEL).clamp(0.0, 1.0)))
+    drag.moved() && thumb.follow(f64::from((value / TRAVEL).clamp(0.0, 1.0)))
 }
 
 pub(crate) fn release(
@@ -33,7 +33,7 @@ pub(crate) fn release(
     let thumb = data.thumb.as_mut()?;
     let drag = thumb.drag.as_mut()?;
     drag.sample(p.x, now);
-    let (checked, velocity) = if drag.moved {
+    let (checked, velocity) = if drag.moved() {
         (
             drag.projected(now) >= TRAVEL * 0.5,
             drag.velocity(now) / f64::from(TRAVEL),
@@ -44,6 +44,6 @@ pub(crate) fn release(
             thumb.position.spring.velocity(),
         )
     };
-    thumb.release(f64::from(checked), velocity);
+    thumb.snap_to(f64::from(checked), velocity);
     (checked != data.checked).then_some(checked)
 }

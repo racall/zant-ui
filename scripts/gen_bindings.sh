@@ -37,8 +37,11 @@ fi
 # and layout assertions are host-specific.
 generate() {
     local header="$1" out="$2"
+    # Keep the platform table and its declarations within the source size limit.
+    local flags=""
+    if [ "$out" = crates/zant-sys/src/platform.rs ]; then flags=--merge-extern-blocks; fi
     echo "bindgen $header -> $out"
-    "$BINDGEN" "$header" --output "$out" \
+    "$BINDGEN" "$header" $flags --output "$out" \
         --no-layout-tests \
         --no-doc-comments \
         --formatter rustfmt \

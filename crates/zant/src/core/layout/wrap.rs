@@ -47,7 +47,7 @@ pub(crate) fn layout_row_wrap(
     heights.resize(n, 0.0);
 
     for &child_id in ids {
-        let child_style = nodes[child_id].style;
+        let child_style = super::intrinsic::main_style(&nodes[child_id], true);
         let mut base = child_style
             .basis
             .or_else(|| resolve_width(&child_style, inner_width))
@@ -108,8 +108,7 @@ pub(crate) fn layout_row_wrap(
         for i in range {
             let child = ids[i];
             let child_style = nodes[child].style;
-            heights[i] = child_style
-                .height
+            heights[i] = super::intrinsic::resolve_height(&child_style, inner_height)
                 .unwrap_or_else(|| intrinsic_height(nodes, child, widths[i], theme));
             line.height = line.height.max(heights[i] + child_style.margin.vertical());
         }
@@ -159,11 +158,14 @@ pub(crate) fn layout_row_wrap(
             let child_style = nodes[child_id].style;
             let alignment = effective_align(&style, &child_style);
             let intrinsic_h = heights[i];
-            let assigned_h: Option<f32> = if alignment == flex::Align::Stretch {
-                Some((line_height - child_style.margin.vertical()).max(0.0))
-            } else {
-                child_style.height
-            };
+            let assigned_h =
+                if let Some(h) = super::intrinsic::resolve_height(&child_style, inner_height) {
+                    Some(h)
+                } else if alignment == flex::Align::Stretch {
+                    Some((line_height - child_style.margin.vertical()).max(0.0))
+                } else {
+                    None
+                };
             let remaining = (line_height - child_style.margin.vertical() - intrinsic_h).max(0.0);
             let cross = match alignment {
                 flex::Align::Start | flex::Align::Stretch => 0.0,

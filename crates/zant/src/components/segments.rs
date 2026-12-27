@@ -99,7 +99,7 @@ pub fn drag(
     let selected = usize::from(node.style.anchor.unwrap_or(0));
     let drag = node.container_mut()?.segment.as_mut()?.drag.as_mut()?;
     let x = drag.sample(p.x, now);
-    let moved = drag.moved;
+    let moved = drag.moved();
     let speed = if moved && up { drag.velocity(now) } else { 0.0 };
     let x = if up && moved { drag.projected(now) } else { x };
     let (position, pitch) = position(tree, track, x);
@@ -121,7 +121,7 @@ pub fn drag(
     } else {
         thumb.position.spring.velocity()
     };
-    thumb.release(index as f64, velocity);
+    thumb.snap_to(index as f64, velocity);
     tree.poke(id);
     if cancel || (moved && selected == index) {
         return None;

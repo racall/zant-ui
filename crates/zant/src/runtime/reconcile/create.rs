@@ -46,7 +46,7 @@ impl Runtime {
                     .add_input(None, &element.content, &element.placeholder, None)
             }
             NodeKind::Slider => self.tree.create_node(crate::core::node::NodeData::Slider(
-                crate::components::slider::SliderData::new(element.slider.as_deref()?),
+                crate::core::node::SliderData::new(element.slider.as_deref()?),
             )),
             NodeKind::Toggle => {
                 self.tree

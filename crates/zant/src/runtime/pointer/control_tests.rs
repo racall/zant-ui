@@ -130,7 +130,7 @@ impl Scene {
         }));
         self.frame();
     }
-    fn thumb(&self, k: &str) -> &crate::components::interaction::Track {
+    fn thumb(&self, k: &str) -> &crate::motion::track::Track {
         match &self.node(k).data {
             NodeData::Slider(d) => &d.thumb,
             NodeData::Container(d) => d.segment.as_ref().unwrap(),
@@ -352,4 +352,115 @@ fn reopening_a_closing_modal_keeps_focus_off_the_page() {
     }
     s.settle();
     assert_eq!(s.0.tree.focused, Some(focus));
+}
+
+#[test]
+fn slider_sizing_respects_explicit_allocation_and_theme_in_order() {
+    use crate::flex::{Align, Wrap};
+    use crate::theme::{
+        apple_dark, apple_light,
+        tokens::{ant_dark, ant_light},
+    };
+    struct Sizing;
+    impl App for Sizing {
+        fn render(&mut self) -> ui::Node {
+            let slider = |key: &'static str, style| {
+                ui::styled(
+                    ui::slider(ui::SliderOptions {
+                        key: Some(key.into()),
+                        ..Default::default()
+                    }),
+                    style,
+                )
+            };
+            let percent = ui::Style {
+                width: Some(99.0),
+                height: Some(18.0),
+                width_percent: Some(50.0),
+                height_percent: Some(75.0),
+                grow: Some(1.0),
+                ..Default::default()
+            };
+            let row = |key, wrap| {
+                ui::row(ui::BoxOptions {
+                    width: Some(300.0),
+                    height: Some(64.0),
+                    align_items: Align::Stretch,
+                    wrap,
+                    children: crate::nodes![slider(key, percent.clone())],
+                    ..Default::default()
+                })
+            };
+            let panel = ui::column(ui::BoxOptions {
+                width: Some(320.0),
+                height: Some(400.0),
+                children: crate::nodes![
+                    slider("natural", Default::default()),
+                    row("percent", Wrap::Nowrap),
+                    row("wrapped", Wrap::Wrap),
+                    ui::row(ui::BoxOptions {
+                        width: Some(280.0),
+                        height: Some(52.0),
+                        align_items: Align::Stretch,
+                        children: crate::nodes![slider(
+                            "allocated",
+                            ui::Style {
+                                grow: Some(1.0),
+                                ..Default::default()
+                            }
+                        )],
+                        ..Default::default()
+                    }),
+                    slider(
+                        "fixed",
+                        ui::Style {
+                            width: Some(190.0),
+                            height: Some(21.0),
+                            grow: Some(1.0),
+                            ..Default::default()
+                        }
+                    ),
+                    slider(
+                        "absolute",
+                        ui::Style {
+                            absolute: Some(true),
+                            height_percent: Some(10.0),
+                            ..percent
+                        }
+                    )
+                ],
+                ..Default::default()
+            });
+            ui::column(ui::BoxOptions {
+                children: crate::nodes![panel],
+                ..Default::default()
+            })
+        }
+    }
+    for mut theme in [apple_light(), apple_dark(), ant_light(), ant_dark()] {
+        for (token, expected) in [(24.0, 28.0), (38.0, 38.0)] {
+            theme.control_height = token;
+            let mut rt = Runtime::init(
+                Sizing,
+                ui::RunOptions {
+                    theme,
+                    ..Default::default()
+                },
+            );
+            let mut renderer = Renderer::create_raster(400, 500).unwrap();
+            rt.render_frame(renderer.begin(1.0).unwrap(), 400.0, 500.0, 1.0);
+            renderer.end();
+            for (key, w, h) in [
+                ("natural", 160.0, expected),
+                ("percent", 150.0, 48.0),
+                ("wrapped", 150.0, 48.0),
+                ("allocated", 280.0, 52.0),
+                ("fixed", 190.0, 21.0),
+                ("absolute", 160.0, 40.0),
+            ] {
+                let b = rt.tree.bounds(rt.find_key(key).unwrap());
+                assert_eq!((b.width, b.height), (w, h), "{key}");
+            }
+        }
+    }
 }

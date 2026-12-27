@@ -10,9 +10,11 @@
 #![forbid(unsafe_code)]
 
 mod output;
+mod trace;
 use crate::core::tree::Tree;
 use crate::platform::platform;
 pub use output::DiagnosticOutput;
+pub(crate) use trace::InputTrace;
 
 /// Phases timed inside one frame.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

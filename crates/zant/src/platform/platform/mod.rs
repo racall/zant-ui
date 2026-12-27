@@ -44,7 +44,8 @@ pub use system::{
 pub(crate) use tests::native_test_lock;
 pub use tray::{TrayItem, remove_tray, set_tray, set_tray_icon, tray_icon_pixels};
 pub use window::{
-    Cursor, HostHandler, Place, PlatformError, Window, post_wake, set_post_wake_window,
+    Cursor, FrameCounters, HostHandler, Place, PlatformError, Window, post_wake,
+    set_post_wake_window,
 };
 pub use window_options::{
     CAPTION_BUTTON_WIDTH, TitlebarInsets, WindowOptions, WindowStyle, native_window_options,

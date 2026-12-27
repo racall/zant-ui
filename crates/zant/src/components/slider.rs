@@ -1,24 +1,32 @@
 //! Native horizontal slider. The spring only affects presentation, never the
 //! value reported to the application.
-use super::interaction::{TimedSpring, Track};
 use crate::core::events::Key;
-use crate::core::geometry::Rect;
+use crate::core::geometry::{Rect, Size};
 use crate::core::node::{NodeData, RetainedNode};
 use crate::motion::AppleSpring;
+use crate::motion::track::{TimedSpring, Track};
 use crate::renderer::canvas::{Canvas, Glass};
 use crate::theme::{Theme, concentric_radius, tokens};
 use crate::ui::SliderOptions;
 
-pub struct SliderData {
-    pub(crate) options: SliderOptions,
-    pub(crate) thumb: Track,
-    pub(crate) hovered: bool,
-    pub(crate) focus_visible: bool,
-    hover: TimedSpring,
+pub use crate::core::node::SliderData;
+use crate::core::node::SliderRange;
+
+/// Natural dimensions before flex allocation and style overrides.
+pub(crate) fn natural_size(theme: Theme) -> Size {
+    Size {
+        width: 160.0,
+        height: theme.control_height.max(28.0),
+    }
 }
 
-fn normalize(o: &SliderOptions) -> SliderOptions {
-    let mut o = o.clone();
+fn normalize(o: &SliderOptions) -> SliderRange {
+    let mut o = SliderRange {
+        min: o.min,
+        max: o.max,
+        step: o.step,
+        value: o.value,
+    };
     if !o.min.is_finite() {
         o.min = 0.0;
     }
@@ -32,7 +40,7 @@ fn normalize(o: &SliderOptions) -> SliderOptions {
     o
 }
 
-fn snap(o: &SliderOptions, v: f32) -> f32 {
+fn snap(o: &SliderRange, v: f32) -> f32 {
     if v.is_nan() || v <= o.min {
         return o.min;
     }
@@ -51,7 +59,7 @@ fn snap(o: &SliderOptions, v: f32) -> f32 {
     }
 }
 
-fn ratio(o: &SliderOptions) -> f64 {
+fn ratio(o: &SliderRange) -> f64 {
     if o.max > o.min {
         f64::from((o.value - o.min) / (o.max - o.min))
     } else {
@@ -61,11 +69,12 @@ fn ratio(o: &SliderOptions) -> f64 {
 
 impl SliderData {
     pub(crate) fn new(o: &SliderOptions) -> Self {
-        let options = normalize(o);
-        let mut thumb = Track::new(ratio(&options));
+        let range = normalize(o);
+        let mut thumb = Track::new(ratio(&range));
         thumb.position.spring.set_preset(AppleSpring::Interactive);
         Self {
-            options,
+            range,
+            on_change: o.on_change.clone(),
             thumb,
             hovered: false,
             focus_visible: false,
@@ -74,31 +83,32 @@ impl SliderData {
     }
 
     pub(crate) fn patch(&mut self, o: &SliderOptions) -> bool {
-        let old = ratio(&self.options);
-        self.options = normalize(o);
+        let old = ratio(&self.range);
+        self.range = normalize(o);
+        self.on_change.clone_from(&o.on_change);
         if o.disabled {
             self.hovered = false;
             self.focus_visible = false;
         }
-        old != ratio(&self.options)
+        old != ratio(&self.range)
     }
 
     pub(crate) fn animate(&mut self, now: i64) -> bool {
-        let moving = self.thumb.tick(ratio(&self.options), now);
+        let moving = self.thumb.tick(ratio(&self.range), now);
         self.hover.tick(f64::from(self.hovered), now) || moving
     }
 
     pub(crate) fn change(&mut self, value: f32) -> bool {
-        let next = snap(&self.options, value);
-        if next == self.options.value {
+        let next = snap(&self.range, value);
+        if next == self.range.value {
             return false;
         }
-        self.options.value = next;
+        self.range.value = next;
         true
     }
 
     pub(crate) fn key(&self, key: Key) -> Option<f32> {
-        let o = &self.options;
+        let o = &self.range;
         let step = if o.step > 0.0 {
             o.step
         } else {
@@ -143,7 +153,7 @@ impl SliderData {
         if up {
             self.thumb.drag = None;
         }
-        let o = &self.options;
+        let o = &self.range;
         // Grabbing a stationary thumb must not round-trip a continuous
         // value through screen coordinates and fire a spurious callback.
         if length <= 0.0 || (at == center && !self.thumb.position.spring.is_animating()) {
@@ -243,7 +253,7 @@ mod tests {
             ..Default::default()
         });
         let bounds = Rect::init(100.0, 0.0, 218.0, 32.0);
-        let x = 109.0 + 2.0 * data.options.value + 4.0;
+        let x = 109.0 + 2.0 * data.range.value + 4.0;
         for (down, up) in [(true, false), (false, true)] {
             let value = data.pointer(bounds, x, 0, down, up);
             assert!(!data.change(value));
@@ -261,9 +271,9 @@ mod tests {
             ..Default::default()
         });
         assert!(data.change(data.key(Key::Left).unwrap()));
-        assert!((data.options.value - 0.54).abs() < f32::EPSILON);
+        assert!((data.range.value - 0.54).abs() < f32::EPSILON);
         assert!(data.change(data.key(Key::Right).unwrap()));
-        assert_eq!(data.options.value, 0.55);
+        assert_eq!(data.range.value, 0.55);
     }
 
     #[test]
@@ -275,18 +285,18 @@ mod tests {
             step: 0.75,
             ..Default::default()
         });
-        assert_eq!(data.options.value, 1.0);
+        assert_eq!(data.range.value, 1.0);
         assert!(data.change(data.key(Key::Left).unwrap()));
-        assert_eq!(data.options.value, 0.5);
+        assert_eq!(data.range.value, 0.5);
         assert!(data.change(data.key(Key::Right).unwrap()));
-        assert_eq!(data.options.value, 1.0);
+        assert_eq!(data.range.value, 1.0);
         for max in [-2.0, -1.0, f32::NAN] {
             data.patch(&SliderOptions {
                 min: -1.0,
                 max,
                 ..Default::default()
             });
-            assert_eq!(ratio(&data.options), 0.0);
+            assert_eq!(ratio(&data.range), 0.0);
             assert!(!data.change(10.0));
         }
     }

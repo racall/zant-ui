@@ -80,8 +80,8 @@ impl Default for NodeAnim {
 
 /// `ContainerData`: pointer handling, hover look and scrolling of a container.
 pub struct ContainerData {
-    pub(crate) segment: Option<Box<crate::components::interaction::Track>>,
-    pub(crate) modal: Option<Box<crate::components::interaction::TimedSpring>>,
+    pub(crate) segment: Option<Box<crate::motion::track::Track>>,
+    pub(crate) modal: Option<Box<crate::motion::track::TimedSpring>>,
     /// Pointer area handler (`ui::pointer_area`); makes the container
     /// interactive.
     pub pointer: Option<PointerArea>,

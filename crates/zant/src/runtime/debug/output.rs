@@ -1,27 +1,60 @@
 //! Frame diagnostics must not block a draw callback. In particular a pipe
 //! read by desktop automation can stop draining during a modal window move.
+use crate::platform::diagnostics;
 use std::io::Write;
-use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{SyncSender, sync_channel};
+use std::sync::{Arc, Weak};
 use std::thread::JoinHandle;
 
 /// A lazy, bounded stderr writer for optional UI diagnostics. Clones of an
-/// active writer share the queue. The final owner drains it on shutdown.
+/// active writer share the queue. The last owner joins the worker on
+/// shutdown, abandoning undeliverable lines if the reader has stalled.
 #[derive(Clone, Debug, Default)]
 pub struct DiagnosticOutput(Option<Arc<Output>>);
 
 impl DiagnosticOutput {
+    /// One writer per UI thread, kept alive only by its active users.
+    pub(crate) fn active() -> Self {
+        thread_local! {
+            static SHARED: std::cell::RefCell<Weak<Output>> =
+                const { std::cell::RefCell::new(Weak::new()) };
+        }
+        SHARED.with(|slot| {
+            let mut weak = slot.borrow_mut();
+            let output = weak.upgrade().unwrap_or_else(|| {
+                let output = Arc::new(Output::new(diagnostics::Stderr));
+                *weak = Arc::downgrade(&output);
+                output
+            });
+            Self(Some(output))
+        })
+    }
+
+    pub(crate) fn send(&self, line: String) {
+        if let Some(writer) = &self.0 {
+            writer.log(line);
+        }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn with_sink(sink: impl Write + Send + 'static) -> Self {
+        Self(Some(Arc::new(Output::new(sink))))
+    }
+
     /// Queue a line without waiting for I/O. Drops new lines when 32 are
     /// pending or the output is unavailable. Never use for application data.
     pub fn log(&mut self, line: String) {
-        self.0
-            .get_or_insert_with(|| Arc::new(Output::new(std::io::stderr())))
-            .log(line);
+        if self.0.is_none() {
+            *self = Self::active();
+        }
+        self.send(line);
     }
 }
 
 #[derive(Debug)]
 struct Output {
+    stopping: Arc<AtomicBool>,
     sender: Option<SyncSender<String>>,
     worker: Option<JoinHandle<()>>,
 }
@@ -29,17 +62,31 @@ struct Output {
 impl Output {
     fn new(mut sink: impl Write + Send + 'static) -> Self {
         let (sender, receiver) = sync_channel::<String>(32);
+        let stopping = Arc::new(AtomicBool::new(false));
+        let stop = stopping.clone();
         let worker = std::thread::Builder::new()
             .name("zant-diagnostics".into())
             .spawn(move || {
                 for line in receiver {
-                    if sink.write_all(line.as_bytes()).is_err() {
-                        break;
+                    let mut bytes = line.as_bytes();
+                    while !bytes.is_empty() {
+                        match sink.write(bytes) {
+                            Ok(0) => return,
+                            Ok(n) => bytes = &bytes[n..],
+                            Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+                                if stop.load(Ordering::Acquire) {
+                                    return;
+                                }
+                                std::thread::park_timeout(std::time::Duration::from_millis(10));
+                            }
+                            Err(_) => return,
+                        }
                     }
                 }
             })
             .ok();
         Self {
+            stopping,
             sender: Some(sender),
             worker,
         }
@@ -58,9 +105,10 @@ impl Output {
 impl Drop for Output {
     fn drop(&mut self) {
         // Finish before a hot-reloaded application library is unloaded.
+        self.stopping.store(true, Ordering::Release);
         self.sender.take();
         if let Some(worker) = self.worker.take() {
-            let _ = worker.join();
+            diagnostics::finish(worker);
         }
     }
 }

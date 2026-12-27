@@ -15,7 +15,7 @@ use std::ffi::c_void;
 use crate::platform::{ZantHost, ZantWindow, ZantWindowOptions};
 
 /// Version of this ABI; a library with another version needs a full restart.
-pub const ABI_VERSION: u32 = 1;
+pub const ABI_VERSION: u32 = 2;
 
 /// Symbol name of the entry function (`extern "C" fn() -> *const ZantHotApi`).
 pub const ENTRY: &[u8] = b"zant_hot_api\0";

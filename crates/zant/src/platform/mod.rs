@@ -2,6 +2,7 @@
 
 pub mod capture;
 pub mod cli;
+pub(crate) mod diagnostics;
 pub mod dialog;
 pub mod languages;
 pub mod memory;

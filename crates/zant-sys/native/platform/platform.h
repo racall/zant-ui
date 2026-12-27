@@ -167,9 +167,18 @@ typedef struct ZantEvent {
     float dpr;
 } ZantEvent;
 
+/* Call at most once, synchronously inside draw, after obtaining the runtime.
+ * A skipped draw must not resize or acquire a back buffer. */
+typedef ZantCanvas *(*ZantBeginFrame)(void *context);
+
 typedef struct ZantHost {
     void *userdata;
-    void (*draw)(void *userdata, ZantCanvas *canvas, float width, float height, float dpr);
+    /* Returns 1 after painting, 0 if unavailable, -1 on a busy host. */
+    int (*draw)(void *userdata, ZantBeginFrame begin, void *context,
+                float width, float height, float dpr);
+    /* Presentation submitted, next redraw scheduled, latest completed
+       Metal presentation latency in microseconds (-1 when unavailable). */
+    void (*frame_done)(void *userdata, int present, int redraw, int64_t latency_us);
     int (*event)(void *userdata, const ZantEvent *event);
     int (*ime_rect)(void *userdata, float *x, float *y, float *width, float *height);
     int (*next_frame_delay)(void *userdata);

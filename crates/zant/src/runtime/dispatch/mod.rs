@@ -39,10 +39,11 @@ impl Runtime {
         if outer_local {
             super::window::rebuild_only_this_window();
         }
-        if super::input_trace() && matches!(event, Event::PointerDown(_) | Event::PointerUp(_)) {
-            eprintln!(
-                "[trace] {:.1} {} needs_build={} result={}",
-                crate::platform::platform::monotonic_us() as f64 / 1000.0,
+        if let Some(trace) = &self.input_trace
+            && matches!(event, Event::PointerDown(_) | Event::PointerUp(_))
+        {
+            trace.log(format_args!(
+                "{} needs_build={} result={}",
                 if matches!(event, Event::PointerDown(_)) {
                     "down"
                 } else {
@@ -50,7 +51,7 @@ impl Runtime {
                 },
                 self.needs_build,
                 result
-            );
+            ));
         }
         self.report_selection();
         // the app's state may have changed: other windows rebuild too (the

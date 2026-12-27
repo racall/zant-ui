@@ -65,7 +65,6 @@ pub fn slider(mut options: SliderOptions) -> Node {
         focusable: true,
         layout: FlexStyle {
             width: options.width,
-            height: Some(32.0),
             shrink: 0.0,
             ..Default::default()
         },

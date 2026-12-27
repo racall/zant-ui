@@ -18,10 +18,14 @@
 #import <QuartzCore/CAMetalLayer.h>
 
 #include <new>
+#include <atomic>
+#include <memory>
 
 struct ZantGpu {
     __unsafe_unretained CAMetalLayer *layer = nil;
     GrMTLHandle drawable = nil;
+    std::shared_ptr<std::atomic<int64_t>> latency;
+
 };
 
 namespace zant_platform {
@@ -87,12 +91,13 @@ void gpu_present(ZantRenderer *renderer) {
     id<CAMetalDrawable> drawable = (__bridge_transfer id<CAMetalDrawable>)gpu->drawable;
     gpu->drawable = nil;
     if (drawable) {
-        static int trace = -1;
-        if (trace < 0) trace = getenv("ZANT_INPUT_TRACE") != NULL;
-        if (trace) {
+        // The completion can outlive the window. Never capture a host
+        // callback or userdata from a replaceable application library.
+        auto latency = gpu->latency;
+        if (latency) {
             const CFTimeInterval submitted = CACurrentMediaTime();
             [drawable addPresentedHandler:^(id<MTLDrawable> d) {
-                fprintf(stderr, "[trace] presented +%.1f ms after submit\n", (d.presentedTime - submitted) * 1000.0);
+                latency->store((int64_t)((d.presentedTime - submitted) * 1e6));
             }];
         }
         [drawable present];
@@ -125,6 +130,11 @@ const char *gpu_backend_name() {
 
 extern "C" {
 
+int64_t zant_metal_take_latency(ZantRenderer *renderer) {
+    auto *gpu = renderer ? renderer->gpu_state : nullptr;
+    return gpu && gpu->latency ? gpu->latency->exchange(-1) : -1;
+}
+
 ZantRenderer *zant_renderer_create_metal(void *metal_layer_handle, int pixel_width, int pixel_height) {
     zant_skia_ensure();
     if (!metal_layer_handle || pixel_width <= 0 || pixel_height <= 0) return nullptr;
@@ -155,6 +165,8 @@ ZantRenderer *zant_renderer_create_metal(void *metal_layer_handle, int pixel_wid
             delete gpu;
             return nullptr;
         }
+        const char *trace = getenv("ZANT_INPUT_TRACE");
+        if (trace && *trace) gpu->latency = std::make_shared<std::atomic<int64_t>>(-1);
         gpu->layer = layer;
         renderer->gpu = true;
         renderer->width = pixel_width;

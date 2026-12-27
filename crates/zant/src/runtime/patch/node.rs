@@ -361,7 +361,7 @@ impl Runtime {
                         data.thumb = (element.toggle_kind
                             == crate::core::node::ToggleKind::SwitchControl)
                             .then(|| {
-                                Box::new(crate::components::interaction::Track::new(f64::from(
+                                Box::new(crate::motion::track::Track::new(f64::from(
                                     element.checked,
                                 )))
                             });

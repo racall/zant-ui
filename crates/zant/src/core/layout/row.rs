@@ -35,7 +35,7 @@ pub(crate) fn layout_row(
     let mut items = super::ScratchItems::take();
     items.reserve(n);
     for &child_id in ids {
-        let child_style = nodes[child_id].style;
+        let child_style = super::intrinsic::main_style(&nodes[child_id], true);
         let mut base = child_style
             .basis
             .or_else(|| resolve_width(&child_style, inner_width))
@@ -66,17 +66,12 @@ pub(crate) fn layout_row(
         let child_width = widths[i];
         let left = cursor + child_style.margin.left;
         let alignment = effective_align(&style, &child_style);
-        let cross_assigned: Option<f32> = if let Some(inner_height) = inner_height {
-            if let Some(explicit) = child_style.height {
-                Some(explicit)
-            } else if alignment == flex::Align::Stretch {
-                Some((inner_height - child_style.margin.vertical()).max(0.0))
-            } else {
-                None
-            }
-        } else {
-            child_style.height
-        };
+        let cross_assigned =
+            super::intrinsic::resolve_height(&child_style, inner_height).or_else(|| {
+                inner_height
+                    .filter(|_| alignment == flex::Align::Stretch)
+                    .map(|h| (h - child_style.margin.vertical()).max(0.0))
+            });
         let size = layout_node(
             nodes,
             child_id,

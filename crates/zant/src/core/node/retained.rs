@@ -13,7 +13,7 @@ pub enum NodeData {
     Text(TextData),
     Button(ButtonData),
     Input(InputData),
-    Slider(crate::components::slider::SliderData),
+    Slider(SliderData),
     Toggle(ToggleData),
     Image(ImageData),
     Select(SelectData),

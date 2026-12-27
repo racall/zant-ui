@@ -58,6 +58,27 @@ pub enum Cursor {
 /// trampoline forwards to these; return `true` from `event` to consume it.
 pub trait HostHandler {
     fn draw(&mut self, canvas: Canvas, width: f32, height: f32, dpr: f32);
+    /// Acquire the canvas only after obtaining all exclusive application state.
+    /// Returning false without calling begin requests a deferred retry.
+    fn try_draw(
+        &mut self,
+        begin: &mut dyn FnMut() -> Option<Canvas>,
+        width: f32,
+        height: f32,
+        dpr: f32,
+    ) -> bool {
+        let Some(canvas) = begin() else {
+            return false;
+        };
+        self.draw(canvas, width, height, dpr);
+        true
+    }
+
+    /// Independent of the handler borrow, including during nested native loops.
+    fn frame_observer(&self) -> Option<Box<dyn Fn(FrameCounters, i64)>> {
+        None
+    }
+
     fn event(&mut self, event: &Event) -> bool;
     /// IME candidate window anchor in logical window coordinates.
     fn ime_rect(&mut self) -> Option<(f32, f32, f32, f32)>;
@@ -71,107 +92,16 @@ pub trait HostHandler {
     fn wake(&mut self) {}
 }
 
-/// Owns the `Box<dyn HostHandler>` the C callback table points at. Boxed so the
-/// address stays stable when the `Window` moves.
-struct HostBox {
-    handler: Box<dyn HostHandler>,
-}
-
-unsafe extern "C" fn trampoline_draw(
-    userdata: *mut std::ffi::c_void,
-    canvas: *mut ffi::ZantCanvas,
-    width: f32,
-    height: f32,
-    dpr: f32,
-) {
-    if userdata.is_null() {
-        return;
-    }
-    // SAFETY: `userdata` is the `HostBox` our `create` leaked into the C table.
-    let host = unsafe { &mut *(userdata as *mut HostBox) };
-    host.handler
-        .draw(Canvas::from_opaque(canvas.cast()), width, height, dpr);
-}
-
-unsafe extern "C" fn trampoline_event(
-    userdata: *mut std::ffi::c_void,
-    event: *const Event,
-) -> std::os::raw::c_int {
-    if userdata.is_null() || event.is_null() {
-        return 0;
-    }
-    // SAFETY: `userdata` is our `HostBox`; the native side owns `event` for the
-    // duration of the call.
-    let (host, event) = unsafe { (&mut *(userdata as *mut HostBox), &*event) };
-    i32::from(host.handler.event(event))
-}
-
-unsafe extern "C" fn trampoline_ime_rect(
-    userdata: *mut std::ffi::c_void,
-    x: *mut f32,
-    y: *mut f32,
-    width: *mut f32,
-    height: *mut f32,
-) -> std::os::raw::c_int {
-    if userdata.is_null() {
-        return 0;
-    }
-    // SAFETY: `userdata` is our `HostBox`; the out pointers are valid per the header.
-    let host = unsafe { &mut *(userdata as *mut HostBox) };
-    match host.handler.ime_rect() {
-        Some((rect_x, rect_y, rect_width, rect_height)) => {
-            // SAFETY: the native caller passes four valid out pointers.
-            unsafe {
-                *x = rect_x;
-                *y = rect_y;
-                *width = rect_width;
-                *height = rect_height;
-            }
-            1
-        }
-        None => 0,
-    }
-}
-
-unsafe extern "C" fn trampoline_next_frame_delay(
-    userdata: *mut std::ffi::c_void,
-) -> std::os::raw::c_int {
-    if userdata.is_null() {
-        return -1;
-    }
-    // SAFETY: `userdata` is our `HostBox`.
-    let host = unsafe { &mut *(userdata as *mut HostBox) };
-    host.handler.next_frame_delay()
-}
-
-unsafe extern "C" fn trampoline_titlebar_hit(
-    userdata: *mut std::ffi::c_void,
-    x: f32,
-    y: f32,
-) -> std::os::raw::c_int {
-    if userdata.is_null() {
-        return hit::CLIENT;
-    }
-    // SAFETY: `userdata` is our `HostBox`.
-    let host = unsafe { &mut *(userdata as *mut HostBox) };
-    host.handler.titlebar_hit(x, y)
-}
-
-unsafe extern "C" fn trampoline_wake(userdata: *mut std::ffi::c_void) {
-    if userdata.is_null() {
-        return;
-    }
-    // SAFETY: `userdata` is our `HostBox`.
-    let host = unsafe { &mut *(userdata as *mut HostBox) };
-    host.handler.wake();
-}
+mod host;
+pub use host::FrameCounters;
+use host::HostBox;
 
 /// One native window (an `NSWindow` on macOS, a Win32 `HWND` on Windows).
 pub struct Window {
     handle: *mut ffi::ZantWindow,
     /// Keeps the boxed handler (and therefore the `ZantHost.userdata` pointer)
     /// alive for as long as the native window; read by the C trampolines.
-    _host: Option<Box<HostBox>>,
+    host: Box<HostBox>,
     /// False for a window another owner created ([`Window::adopt`]): dropping
     /// this handle leaves the native window open.
     owned: bool,
@@ -187,19 +117,7 @@ impl Window {
             return Err(PlatformError::UnsupportedPlatform);
         }
         let title = CString::new(title).map_err(|_| PlatformError::WindowCreationFailed)?;
-        let mut host = Box::new(HostBox { handler });
-        // The box lives on the heap, so the pointer stays valid when `host` is
-        // moved into the `Window` below.
-        let host_ptr = (&mut *host as *mut HostBox).cast::<std::ffi::c_void>();
-        let table = ffi::ZantHost {
-            userdata: host_ptr,
-            draw: Some(trampoline_draw),
-            event: Some(trampoline_event),
-            ime_rect: Some(trampoline_ime_rect),
-            next_frame_delay: Some(trampoline_next_frame_delay),
-            titlebar_hit: Some(trampoline_titlebar_hit),
-            wake: Some(trampoline_wake),
-        };
+        let (host, table) = HostBox::new(handler);
         let native = to_native_options(options);
         // Windows: the native window creation initialises Skia (the renderer
         // lives behind the platform ABI), so the static data zant-sys embeds
@@ -223,7 +141,7 @@ impl Window {
         }
         Ok(Window {
             handle,
-            _host: Some(host),
+            host,
             owned: true,
         })
     }
@@ -235,24 +153,19 @@ impl Window {
         handle: *mut ffi::ZantWindow,
         handler: Box<dyn HostHandler>,
     ) -> (Window, ffi::ZantHost) {
-        let mut host = Box::new(HostBox { handler });
-        let host_ptr = (&mut *host as *mut HostBox).cast::<std::ffi::c_void>();
-        let table = ffi::ZantHost {
-            userdata: host_ptr,
-            draw: Some(trampoline_draw),
-            event: Some(trampoline_event),
-            ime_rect: Some(trampoline_ime_rect),
-            next_frame_delay: Some(trampoline_next_frame_delay),
-            titlebar_hit: Some(trampoline_titlebar_hit),
-            wake: Some(trampoline_wake),
-        };
+        let (host, table) = HostBox::new(handler);
         set_post_wake_window(handle);
         let window = Window {
             handle,
-            _host: Some(host),
+            host,
             owned: false,
         };
         (window, table)
+    }
+
+    /// Cumulative observations for this window since creation or adoption.
+    pub fn frame_counters(&self) -> FrameCounters {
+        self.host.counters.get()
     }
 
     /// The raw pointer, for the few call sites that pass it back (runtime,
@@ -479,3 +392,6 @@ pub fn post_wake() {
         unsafe { ffi::zant_window_post_wake(handle) }
     }
 }
+
+#[cfg(test)]
+mod frame_tests;

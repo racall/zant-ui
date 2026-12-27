@@ -121,6 +121,9 @@ pub struct ZantEvent {
     pub height: ::std::os::raw::c_int,
     pub dpr: f32,
 }
+pub type ZantBeginFrame = ::std::option::Option<
+    unsafe extern "C" fn(context: *mut ::std::os::raw::c_void) -> *mut ZantCanvas,
+>;
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
 pub struct ZantHost {
@@ -128,10 +131,19 @@ pub struct ZantHost {
     pub draw: ::std::option::Option<
         unsafe extern "C" fn(
             userdata: *mut ::std::os::raw::c_void,
-            canvas: *mut ZantCanvas,
+            begin: ZantBeginFrame,
+            context: *mut ::std::os::raw::c_void,
             width: f32,
             height: f32,
             dpr: f32,
+        ) -> ::std::os::raw::c_int,
+    >,
+    pub frame_done: ::std::option::Option<
+        unsafe extern "C" fn(
+            userdata: *mut ::std::os::raw::c_void,
+            present: ::std::os::raw::c_int,
+            redraw: ::std::os::raw::c_int,
+            latency_us: i64,
         ),
     >,
     pub event: ::std::option::Option<
@@ -161,114 +173,6 @@ pub struct ZantHost {
     >,
     pub wake: ::std::option::Option<unsafe extern "C" fn(userdata: *mut ::std::os::raw::c_void)>,
 }
-unsafe extern "C" {
-    pub fn zant_window_create(
-        title: *const ::std::os::raw::c_char,
-        options: *const ZantWindowOptions,
-        host: *const ZantHost,
-    ) -> *mut ZantWindow;
-}
-unsafe extern "C" {
-    pub fn zant_window_set_autosave(window: *mut ZantWindow, name: *const ::std::os::raw::c_char);
-}
-unsafe extern "C" {
-    pub fn zant_window_run(window: *mut ZantWindow);
-}
-unsafe extern "C" {
-    pub fn zant_window_destroy(window: *mut ZantWindow);
-}
-unsafe extern "C" {
-    pub fn zant_window_request_redraw(window: *mut ZantWindow, delay_ms: ::std::os::raw::c_int);
-}
-unsafe extern "C" {
-    pub fn zant_window_post_wake(window: *mut ZantWindow);
-}
-unsafe extern "C" {
-    pub fn zant_window_set_cursor(window: *mut ZantWindow, cursor: ::std::os::raw::c_int);
-}
-unsafe extern "C" {
-    pub fn zant_window_set_background(window: *mut ZantWindow, argb: u32);
-}
-unsafe extern "C" {
-    pub fn zant_window_reduce_motion() -> ::std::os::raw::c_int;
-}
-unsafe extern "C" {
-    pub fn zant_window_set_document_edited(window: *mut ZantWindow, edited: ::std::os::raw::c_int);
-}
-unsafe extern "C" {
-    pub fn zant_window_renderer_name(window: *mut ZantWindow) -> *const ::std::os::raw::c_char;
-}
-unsafe extern "C" {
-    pub fn zant_window_schedule_snapshot(
-        window: *mut ZantWindow,
-        path: *const ::std::os::raw::c_char,
-        delay_ms: ::std::os::raw::c_int,
-    );
-}
-unsafe extern "C" {
-    pub fn zant_window_minimize(window: *mut ZantWindow);
-}
-unsafe extern "C" {
-    pub fn zant_window_toggle_maximize(window: *mut ZantWindow);
-}
-unsafe extern "C" {
-    pub fn zant_window_is_maximized(window: *mut ZantWindow) -> ::std::os::raw::c_int;
-}
-unsafe extern "C" {
-    pub fn zant_window_close(window: *mut ZantWindow);
-}
-unsafe extern "C" {
-    pub fn zant_window_is_active(window: *mut ZantWindow) -> ::std::os::raw::c_int;
-}
-unsafe extern "C" {
-    pub fn zant_window_set_visible(window: *mut ZantWindow, visible: ::std::os::raw::c_int);
-}
-unsafe extern "C" {
-    pub fn zant_window_is_visible(window: *mut ZantWindow) -> ::std::os::raw::c_int;
-}
-unsafe extern "C" {
-    pub fn zant_window_is_minimized(window: *mut ZantWindow) -> ::std::os::raw::c_int;
-}
-unsafe extern "C" {
-    pub fn zant_window_activate(window: *mut ZantWindow);
-}
-unsafe extern "C" {
-    pub fn zant_window_place(
-        window: *mut ZantWindow,
-        place: ::std::os::raw::c_int,
-        margin: f32,
-        stack: f32,
-    );
-}
-unsafe extern "C" {
-    pub fn zant_window_set_title(window: *mut ZantWindow, title: *const ::std::os::raw::c_char);
-}
-unsafe extern "C" {
-    pub fn zant_window_set_size(window: *mut ZantWindow, width: f32, height: f32);
-}
-unsafe extern "C" {
-    pub fn zant_window_resize_anchored(
-        window: *mut ZantWindow,
-        width: f32,
-        height: f32,
-        anchor: ::std::os::raw::c_int,
-    );
-}
-unsafe extern "C" {
-    pub fn zant_window_set_min_size(window: *mut ZantWindow, width: f32, height: f32);
-}
-unsafe extern "C" {
-    pub fn zant_window_set_max_size(window: *mut ZantWindow, width: f32, height: f32);
-}
-unsafe extern "C" {
-    pub fn zant_window_set_always_on_top(window: *mut ZantWindow, on: ::std::os::raw::c_int);
-}
-unsafe extern "C" {
-    pub fn zant_window_set_fullscreen(window: *mut ZantWindow, on: ::std::os::raw::c_int);
-}
-unsafe extern "C" {
-    pub fn zant_window_is_fullscreen(window: *mut ZantWindow) -> ::std::os::raw::c_int;
-}
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
 pub struct ZantScreenInfo {
@@ -285,12 +189,6 @@ pub struct ZantScreenInfo {
     pub units_per_point: f32,
     pub primary: ::std::os::raw::c_int,
 }
-unsafe extern "C" {
-    pub fn zant_screen_list(
-        out: *mut ZantScreenInfo,
-        capacity: ::std::os::raw::c_int,
-    ) -> ::std::os::raw::c_int;
-}
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
 pub struct ZantWindowInfo {
@@ -301,24 +199,6 @@ pub struct ZantWindowInfo {
     pub pid: u32,
     pub app: [::std::os::raw::c_char; 64usize],
 }
-unsafe extern "C" {
-    pub fn zant_window_list(
-        out: *mut ZantWindowInfo,
-        capacity: ::std::os::raw::c_int,
-    ) -> ::std::os::raw::c_int;
-}
-unsafe extern "C" {
-    pub fn zant_screen_capture_access() -> ::std::os::raw::c_int;
-}
-unsafe extern "C" {
-    pub fn zant_screen_capture_request() -> ::std::os::raw::c_int;
-}
-unsafe extern "C" {
-    pub fn zant_screen_capture_requested() -> ::std::os::raw::c_int;
-}
-unsafe extern "C" {
-    pub fn zant_open_screen_capture_settings();
-}
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
 pub struct ZantCapture {
@@ -327,21 +207,6 @@ pub struct ZantCapture {
     pub width: ::std::os::raw::c_int,
     pub height: ::std::os::raw::c_int,
     pub stride: ::std::os::raw::c_int,
-}
-unsafe extern "C" {
-    pub fn zant_screen_capture_all(
-        out: *mut ZantCapture,
-        capacity: ::std::os::raw::c_int,
-    ) -> ::std::os::raw::c_int;
-}
-unsafe extern "C" {
-    pub fn zant_capture_free(pixels: *mut u8);
-}
-unsafe extern "C" {
-    pub fn zant_window_cover_screen(window: *mut ZantWindow, index: ::std::os::raw::c_int);
-}
-unsafe extern "C" {
-    pub fn zant_local_utc_offset() -> ::std::os::raw::c_int;
 }
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
@@ -375,46 +240,6 @@ pub struct ZantOcrResult {
     pub tokens: *mut ZantOcrToken,
     pub token_count: usize,
 }
-unsafe extern "C" {
-    pub fn zant_ocr_available() -> ::std::os::raw::c_int;
-}
-unsafe extern "C" {
-    pub fn zant_ocr_recognize(
-        pixels: *const u8,
-        width: ::std::os::raw::c_int,
-        height: ::std::os::raw::c_int,
-        stride: ::std::os::raw::c_int,
-    ) -> *mut ZantOcrResult;
-}
-unsafe extern "C" {
-    pub fn zant_ocr_free(result: *mut ZantOcrResult);
-}
-unsafe extern "C" {
-    pub fn zant_app_quit();
-}
-unsafe extern "C" {
-    pub fn zant_app_single_instance(app_id: *const ::std::os::raw::c_char)
-    -> ::std::os::raw::c_int;
-}
-unsafe extern "C" {
-    pub fn zant_launch_at_login_get(app_id: *const ::std::os::raw::c_char)
-    -> ::std::os::raw::c_int;
-}
-unsafe extern "C" {
-    pub fn zant_launch_at_login_set(
-        app_id: *const ::std::os::raw::c_char,
-        on: ::std::os::raw::c_int,
-    ) -> ::std::os::raw::c_int;
-}
-unsafe extern "C" {
-    pub fn zant_launch_at_login_supported() -> ::std::os::raw::c_int;
-}
-unsafe extern "C" {
-    pub fn zant_open_login_item_settings();
-}
-unsafe extern "C" {
-    pub fn zant_app_launched_at_login() -> ::std::os::raw::c_int;
-}
 pub const ZANT_APP_EVENT_TRAY_CLICK: _bindgen_ty_9 = 1;
 pub const ZANT_APP_EVENT_TRAY_MENU: _bindgen_ty_9 = 2;
 pub const ZANT_APP_EVENT_HOTKEY: _bindgen_ty_9 = 3;
@@ -428,14 +253,6 @@ pub struct ZantAppEvent {
     pub type_: ::std::os::raw::c_int,
     pub id: ::std::os::raw::c_int,
 }
-unsafe extern "C" {
-    pub fn zant_app_set_handler(
-        handler: ::std::option::Option<
-            unsafe extern "C" fn(userdata: *mut ::std::os::raw::c_void, event: *const ZantAppEvent),
-        >,
-        userdata: *mut ::std::os::raw::c_void,
-    );
-}
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
 pub struct ZantTrayItem {
@@ -445,7 +262,103 @@ pub struct ZantTrayItem {
     pub checked: ::std::os::raw::c_int,
     pub disabled: ::std::os::raw::c_int,
 }
+pub const ZANT_CLIPBOARD_NO_HISTORY: _bindgen_ty_10 = 1;
+pub const ZANT_CLIPBOARD_NO_SYNC: _bindgen_ty_10 = 2;
+pub type _bindgen_ty_10 = ::std::os::raw::c_uint;
 unsafe extern "C" {
+    pub fn zant_window_create(
+        title: *const ::std::os::raw::c_char,
+        options: *const ZantWindowOptions,
+        host: *const ZantHost,
+    ) -> *mut ZantWindow;
+    pub fn zant_window_set_autosave(window: *mut ZantWindow, name: *const ::std::os::raw::c_char);
+    pub fn zant_window_run(window: *mut ZantWindow);
+    pub fn zant_window_destroy(window: *mut ZantWindow);
+    pub fn zant_window_request_redraw(window: *mut ZantWindow, delay_ms: ::std::os::raw::c_int);
+    pub fn zant_window_post_wake(window: *mut ZantWindow);
+    pub fn zant_window_set_cursor(window: *mut ZantWindow, cursor: ::std::os::raw::c_int);
+    pub fn zant_window_set_background(window: *mut ZantWindow, argb: u32);
+    pub fn zant_window_reduce_motion() -> ::std::os::raw::c_int;
+    pub fn zant_window_set_document_edited(window: *mut ZantWindow, edited: ::std::os::raw::c_int);
+    pub fn zant_window_renderer_name(window: *mut ZantWindow) -> *const ::std::os::raw::c_char;
+    pub fn zant_window_schedule_snapshot(
+        window: *mut ZantWindow,
+        path: *const ::std::os::raw::c_char,
+        delay_ms: ::std::os::raw::c_int,
+    );
+    pub fn zant_window_minimize(window: *mut ZantWindow);
+    pub fn zant_window_toggle_maximize(window: *mut ZantWindow);
+    pub fn zant_window_is_maximized(window: *mut ZantWindow) -> ::std::os::raw::c_int;
+    pub fn zant_window_close(window: *mut ZantWindow);
+    pub fn zant_window_is_active(window: *mut ZantWindow) -> ::std::os::raw::c_int;
+    pub fn zant_window_set_visible(window: *mut ZantWindow, visible: ::std::os::raw::c_int);
+    pub fn zant_window_is_visible(window: *mut ZantWindow) -> ::std::os::raw::c_int;
+    pub fn zant_window_is_minimized(window: *mut ZantWindow) -> ::std::os::raw::c_int;
+    pub fn zant_window_activate(window: *mut ZantWindow);
+    pub fn zant_window_place(
+        window: *mut ZantWindow,
+        place: ::std::os::raw::c_int,
+        margin: f32,
+        stack: f32,
+    );
+    pub fn zant_window_set_title(window: *mut ZantWindow, title: *const ::std::os::raw::c_char);
+    pub fn zant_window_set_size(window: *mut ZantWindow, width: f32, height: f32);
+    pub fn zant_window_resize_anchored(
+        window: *mut ZantWindow,
+        width: f32,
+        height: f32,
+        anchor: ::std::os::raw::c_int,
+    );
+    pub fn zant_window_set_min_size(window: *mut ZantWindow, width: f32, height: f32);
+    pub fn zant_window_set_max_size(window: *mut ZantWindow, width: f32, height: f32);
+    pub fn zant_window_set_always_on_top(window: *mut ZantWindow, on: ::std::os::raw::c_int);
+    pub fn zant_window_set_fullscreen(window: *mut ZantWindow, on: ::std::os::raw::c_int);
+    pub fn zant_window_is_fullscreen(window: *mut ZantWindow) -> ::std::os::raw::c_int;
+    pub fn zant_screen_list(
+        out: *mut ZantScreenInfo,
+        capacity: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn zant_window_list(
+        out: *mut ZantWindowInfo,
+        capacity: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn zant_screen_capture_access() -> ::std::os::raw::c_int;
+    pub fn zant_screen_capture_request() -> ::std::os::raw::c_int;
+    pub fn zant_screen_capture_requested() -> ::std::os::raw::c_int;
+    pub fn zant_open_screen_capture_settings();
+    pub fn zant_screen_capture_all(
+        out: *mut ZantCapture,
+        capacity: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn zant_capture_free(pixels: *mut u8);
+    pub fn zant_window_cover_screen(window: *mut ZantWindow, index: ::std::os::raw::c_int);
+    pub fn zant_local_utc_offset() -> ::std::os::raw::c_int;
+    pub fn zant_ocr_available() -> ::std::os::raw::c_int;
+    pub fn zant_ocr_recognize(
+        pixels: *const u8,
+        width: ::std::os::raw::c_int,
+        height: ::std::os::raw::c_int,
+        stride: ::std::os::raw::c_int,
+    ) -> *mut ZantOcrResult;
+    pub fn zant_ocr_free(result: *mut ZantOcrResult);
+    pub fn zant_app_quit();
+    pub fn zant_app_single_instance(app_id: *const ::std::os::raw::c_char)
+    -> ::std::os::raw::c_int;
+    pub fn zant_launch_at_login_get(app_id: *const ::std::os::raw::c_char)
+    -> ::std::os::raw::c_int;
+    pub fn zant_launch_at_login_set(
+        app_id: *const ::std::os::raw::c_char,
+        on: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn zant_launch_at_login_supported() -> ::std::os::raw::c_int;
+    pub fn zant_open_login_item_settings();
+    pub fn zant_app_launched_at_login() -> ::std::os::raw::c_int;
+    pub fn zant_app_set_handler(
+        handler: ::std::option::Option<
+            unsafe extern "C" fn(userdata: *mut ::std::os::raw::c_void, event: *const ZantAppEvent),
+        >,
+        userdata: *mut ::std::os::raw::c_void,
+    );
     pub fn zant_tray_set(
         rgba: *const u8,
         rgba_light: *const u8,
@@ -457,8 +370,6 @@ unsafe extern "C" {
         items: *const ZantTrayItem,
         count: ::std::os::raw::c_int,
     ) -> ::std::os::raw::c_int;
-}
-unsafe extern "C" {
     pub fn zant_tray_set_icon(
         rgba: *const u8,
         rgba_light: *const u8,
@@ -468,89 +379,42 @@ unsafe extern "C" {
         template_image: ::std::os::raw::c_int,
         tooltip: *const ::std::os::raw::c_char,
     ) -> ::std::os::raw::c_int;
-}
-unsafe extern "C" {
     pub fn zant_tray_remove();
-}
-unsafe extern "C" {
     pub fn zant_tray_icon_pixels() -> ::std::os::raw::c_int;
-}
-unsafe extern "C" {
     pub fn zant_hotkey_register(
         id: ::std::os::raw::c_int,
         key: ::std::os::raw::c_int,
         modifiers: ::std::os::raw::c_int,
     ) -> ::std::os::raw::c_int;
-}
-unsafe extern "C" {
     pub fn zant_hotkey_unregister(id: ::std::os::raw::c_int);
-}
-unsafe extern "C" {
     pub fn zant_device_name(out: *mut ::std::os::raw::c_char, capacity: usize) -> usize;
-}
-unsafe extern "C" {
     pub fn zant_system_dark_mode() -> ::std::os::raw::c_int;
-}
-unsafe extern "C" {
     pub fn zant_clipboard_set_text(
         text: *const ::std::os::raw::c_char,
         length: usize,
     ) -> ::std::os::raw::c_int;
-}
-unsafe extern "C" {
     pub fn zant_clipboard_clear() -> ::std::os::raw::c_int;
-}
-unsafe extern "C" {
     pub fn zant_clipboard_get_image_png(out_len: *mut usize) -> *mut u8;
-}
-unsafe extern "C" {
     pub fn zant_clipboard_set_image_png(png: *const u8, len: usize) -> ::std::os::raw::c_int;
-}
-unsafe extern "C" {
     pub fn zant_clipboard_get_files(out_len: *mut usize) -> *mut ::std::os::raw::c_char;
-}
-unsafe extern "C" {
     pub fn zant_clipboard_set_files(
         paths: *const ::std::os::raw::c_char,
         len: usize,
     ) -> ::std::os::raw::c_int;
-}
-unsafe extern "C" {
     pub fn zant_downloads_dir(out: *mut ::std::os::raw::c_char, capacity: usize) -> usize;
-}
-unsafe extern "C" {
     pub fn zant_clipboard_free(bytes: *mut ::std::os::raw::c_void);
-}
-unsafe extern "C" {
     pub fn zant_clipboard_change_count() -> u64;
-}
-pub const ZANT_CLIPBOARD_NO_HISTORY: _bindgen_ty_10 = 1;
-pub const ZANT_CLIPBOARD_NO_SYNC: _bindgen_ty_10 = 2;
-pub type _bindgen_ty_10 = ::std::os::raw::c_uint;
-unsafe extern "C" {
     pub fn zant_clipboard_privacy() -> ::std::os::raw::c_int;
-}
-unsafe extern "C" {
     pub fn zant_clipboard_watch(enable: ::std::os::raw::c_int);
-}
-unsafe extern "C" {
     pub fn zant_clipboard_get_text(out: *mut ::std::os::raw::c_char, capacity: usize) -> usize;
-}
-unsafe extern "C" {
     pub fn zant_open_file_dialog_ext(
         extensions: *const ::std::os::raw::c_char,
     ) -> *mut ::std::os::raw::c_char;
-}
-unsafe extern "C" {
     pub fn zant_save_file_dialog_ext(
         default_name: *const ::std::os::raw::c_char,
         extensions: *const ::std::os::raw::c_char,
     ) -> *mut ::std::os::raw::c_char;
-}
-unsafe extern "C" {
     pub fn zant_dialog_free(value: *mut ::std::os::raw::c_char);
-}
-unsafe extern "C" {
     pub fn zant_confirm_dialog(
         title: *const ::std::os::raw::c_char,
         message: *const ::std::os::raw::c_char,
@@ -558,10 +422,6 @@ unsafe extern "C" {
         second: *const ::std::os::raw::c_char,
         third: *const ::std::os::raw::c_char,
     ) -> ::std::os::raw::c_int;
-}
-unsafe extern "C" {
     pub fn zant_open_url(url: *const ::std::os::raw::c_char) -> ::std::os::raw::c_int;
-}
-unsafe extern "C" {
     pub fn zant_reveal_path(path: *const ::std::os::raw::c_char) -> ::std::os::raw::c_int;
 }

@@ -5,6 +5,7 @@ pub mod easing;
 #[allow(clippy::module_inception)]
 pub mod motion;
 pub mod spring;
+pub(crate) mod track;
 
 pub use spring::{
     AppleSpring, LiquidStretch, Spring, liquid_stretch, project, release_velocity_decay,

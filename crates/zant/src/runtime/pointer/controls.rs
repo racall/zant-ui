@@ -87,7 +87,7 @@ impl Runtime {
         if !node.enabled || !data.change(value) {
             return;
         }
-        let (action, value) = (data.options.on_change.clone(), data.options.value);
+        let (action, value) = (data.on_change.clone(), data.range.value);
         self.tree.poke(id);
         if let Some(action) = action {
             self.needs_build = true;
