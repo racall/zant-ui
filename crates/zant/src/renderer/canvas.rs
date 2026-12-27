@@ -130,8 +130,8 @@ impl Canvas {
         unsafe { ffi::zant_canvas_glass(self.handle, bounds, radius, lift, spec, solid) }
     }
 
-    #[cfg(test)]
-    pub(crate) fn glass_stats(&self) -> ffi::ZantGlassStats {
+    /// Cumulative native lens counters for the current rendering surface.
+    pub fn glass_stats(&self) -> ffi::ZantGlassStats {
         // SAFETY: live canvas handle, counters are returned by value.
         unsafe { ffi::zant_canvas_glass_stats(self.handle) }
     }

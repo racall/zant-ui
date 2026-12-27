@@ -16,7 +16,7 @@ pub struct SliderData {
     pub(crate) on_change: Option<crate::ui::actions::NumberAction>,
     pub(crate) thumb: Track,
     pub(crate) hovered: bool,
-    pub(crate) focus_visible: bool,
+    pub focus_visible: bool,
     pub(crate) hover: TimedSpring,
 }
 
